@@ -1,0 +1,15 @@
+dist/
+dist_new/
+build_new/
+__pycache__/
+*.pyc
+*.exe
+*.msi
+*.zip
+auth.db
+server_config.json
+config.json
+bak_*/
+*.log
+build_work/
+

@@ -1,0 +1,4 @@
+flask>=3.0
+requests>=2.32
+cryptography>=43.0
+pyinstaller>=6.10
