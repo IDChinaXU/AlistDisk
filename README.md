@@ -50,6 +50,36 @@ AlistDisk 客户端 ──HTTP(9800)──▶ AuthServer 认证 / 管理 / 日�
 - 🧹 **资源管理器友好** —— "此电脑"合并刷新 ≤2 次；右键"发送到"快捷方式退出/重挂自动清理，无残留。
 - 🔒 **安全自律** —— 不改任何杀软/Defender 配置、不自加白名单；混淆调用全部改原生 API，行为可审计（见[安全审计](docs/部署与编译.md#四安全审计说明11692)）。
 
+## 📸 界面预览
+
+以下截图均来自 v1.17.0 真实运行环境实测（非设计稿）。
+
+**客户端登录窗**：服务端地址 + 账号密码 + 记住密码/自动登录，登录即挂载后台分配的盘符。
+
+![客户端登录窗](docs/images/client-login.png)
+
+**管理后台 · 用户管理**：账号、AList 路径、角色、盘符与卷标、在线状态一屏总览；启用/禁用备注留痕回显。
+
+![管理后台用户管理](docs/images/admin-users.png)
+
+**管理后台 · 文件操作日志**：创建/修改/删除/重命名/还原全类型过滤；整文件夹删除仅一条目录级记录。
+
+![文件操作日志](docs/images/admin-file-logs.png)
+
+**管理后台 · 回收站管理**：按归属用户浏览已删除项，文件夹级聚合展示，可还原/彻底删除/定时自动清理。
+
+![回收站管理](docs/images/admin-recycle.png)
+
+**管理后台 · 回收站删除日志**：谁、何时、删了什么、备注、永久删除/还原时间，台账与回收站一一对应。
+
+![回收站删除日志](docs/images/admin-recycle-delete-logs.png)
+
+**管理后台 · 登录日志 / AList 同步**：登录审计与 AList 用户/角色双向同步结果。
+
+![登录日志](docs/images/admin-audit.png)
+
+![AList 同步](docs/images/admin-alist-sync.png)
+
 ## 🚀 快速开始
 
 **终端用户**（3 步）：
@@ -94,7 +124,7 @@ auth_server.py          服务端源码（含管理后台 Web UI）
 installer.py            安装器源码
 build/                  PyInstaller spec ×3 + 版本资源 ×3
 scripts/                运维深度清理脚本
-docs/                   使用说明 / 部署与编译
+docs/                   使用说明 / 部署与编译 / 界面截图(images/)
 ```
 
 ## 🌏 English Summary

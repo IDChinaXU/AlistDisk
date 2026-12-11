@@ -1179,13 +1179,73 @@ def alist_get_users(token=None):
     return None, d.get("message", "未知错误")
 
 
+# 此 AList 版本 user.permission 位掩码不生效，权限只由角色 permission_scopes 授予；
+# 16383 为该版本全权限位掩码（实测 2026-12-11）。无角色用户必须自动建个人角色，
+# 否则 WebDAV 403、挂载后无法读写。
+ALIST_FULL_PERM = 16383
+
+
+def alist_ensure_personal_role(username, base_path, token=None):
+    """为无角色用户创建/更新个人角色：scopes=[{base_path, 全权限}]，返回角色 ID。"""
+    name = f"alistdisk-{username}"
+    scopes = [{"path": base_path or "/", "permission": ALIST_FULL_PERM}]
+    roles, err = alist_get_roles_raw(token)
+    if err:
+        return None, err
+    existing = next((r for r in (roles or []) if r.get("name") == name), None)
+    payload = {"name": name, "description": "AlistDisk auto personal role",
+               "permission_scopes": scopes}
+    if existing:
+        cur = existing.get("permission_scopes") or []
+        if (len(cur) == 1 and cur[0].get("path") == scopes[0]["path"]
+                and cur[0].get("permission") == ALIST_FULL_PERM):
+            return existing["id"], None
+        payload["id"] = existing["id"]
+        d, err = _alist_request("post", "/api/admin/role/update", json=payload)
+        if err:
+            return None, err
+        if d.get("code") != 200:
+            return None, d.get("message", "角色更新失败")
+        return existing["id"], None
+    d, err = _alist_request("post", "/api/admin/role/create", json=payload)
+    if err:
+        return None, err
+    if d.get("code") != 200:
+        return None, d.get("message", "角色创建失败")
+    roles, err = alist_get_roles_raw(token)
+    if err:
+        return None, err
+    hit = next((r for r in (roles or []) if r.get("name") == name), None)
+    return (hit["id"], None) if hit else (None, "角色创建后未找到 ID")
+
+
+def alist_drop_personal_role(username, token=None):
+    """删除用户时 best-effort 清理其自动个人角色。"""
+    name = f"alistdisk-{username}"
+    roles, err = alist_get_roles_raw(token)
+    if err or not roles:
+        return
+    hit = next((r for r in roles if r.get("name") == name), None)
+    if not hit:
+        return
+    try:
+        _alist_request("post", "/api/admin/role/delete", json={"id": hit["id"]})
+    except Exception:
+        pass
+
+
 def alist_create_user(username, password, base_path="/公司文件", role_id=0, disabled=False, token=None):
     """在 AList 中创建用户"""
     # 有角色时 base_path 设为角色权限路径的公共父目录，减少 WebDAV 目录层级
     effective_bp = _role_base_path(role_id) if role_id else (base_path or "/公司文件")
+    effective_role = role_id
+    if not effective_role:
+        rid, _rerr = alist_ensure_personal_role(username, effective_bp, token)
+        if rid:
+            effective_role = rid
     payload = {
         "username": username, "password": password,
-        "base_path": effective_bp, "role": [role_id],
+        "base_path": effective_bp, "role": [effective_role],
         "disabled": disabled, "permission": 0, "sso_id": ""
     }
 
@@ -1227,6 +1287,10 @@ def alist_update_user(alist_id, username, password=None, base_path=None,
         # base_path 未指定且无角色时，保留数据库中已有的路径
         existing = get_user(username)
         effective_bp = (existing or {}).get("alist_base_path", "/公司文件") or "/公司文件"
+    if not effective_role:
+        rid, _rerr = alist_ensure_personal_role(username, effective_bp, token)
+        if rid:
+            effective_role = rid
     payload = {"id": alist_id, "username": username,
                "base_path": effective_bp,
                "role": [effective_role],
@@ -1256,10 +1320,12 @@ def alist_update_user(alist_id, username, password=None, base_path=None,
     return (None, d.get("message", "更新失败"))
 
 
-def alist_delete_user(alist_id, token=None):
+def alist_delete_user(alist_id, token=None, username=None):
     """删除 AList 用户"""
     if not alist_id:
         return None, "缺少 AList ID"
+    if username:
+        alist_drop_personal_role(username, token)
     if token:
         base = _alist_base()
         if not base:
@@ -2755,6 +2821,30 @@ def client_upload_file_logs():
                 if _dup:
                     continue  # 重复上报，跳过
 
+            # 同源重复上报去重（watchdog 与目录快照 diff 可能对同一操作各报一次）：
+            # 5 秒内同用户/同类型/同路径/同目标视为重复；修改/打开允许短间隔重复。
+            if event_type not in ("修改", "打开"):
+                _dup_recent = conn.execute(
+                    "SELECT 1 FROM file_logs WHERE username=? AND event_type=? AND path=? "
+                    "AND IFNULL(dest_path,'')=? AND julianday(created_at) >= julianday('now','localtime','-5 seconds') LIMIT 1",
+                    (username, event_type, path, dest_path or "")).fetchone()
+                if _dup_recent:
+                    continue
+            # 修改按 45 秒合并窗口兜底去重：客户端双通道键不一致时仍可能各报一次，
+            # 与客户端"45 秒内同一文件合并一条"语义对齐（2026-12-11 实测）。
+            if event_type == "修改":
+                try:
+                    _mts = log.get("timestamp", 0) or time.time()
+                    _mcut = datetime.fromtimestamp(max(0, _mts - 45)).isoformat()
+                except (ValueError, OSError, TypeError):
+                    _mcut = datetime.now().isoformat()
+                _mod_dup = conn.execute(
+                    "SELECT 1 FROM file_logs WHERE username=? AND event_type='修改' AND path=? "
+                    "AND created_at >= ? LIMIT 1",
+                    (username, path, _mcut)).fetchone()
+                if _mod_dup:
+                    continue
+
             conn.execute(
                 "INSERT INTO file_logs (username, event_type, path, dest_path, is_dir, file_size, drive_letter, created_at, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (username, event_type, path, dest_path, is_dir, file_size, drive_letter, created_at, event_id)
@@ -3231,6 +3321,25 @@ def admin_update(username):
         update_kwargs["status_remark_at"] = datetime.now().isoformat()
         update_kwargs["status_remark_by"] = "admin"
 
+    # 个人角色用户改目录：先同步个人角色 scope，否则新目录会被旧角色范围静默回改
+    # （2026-12-11 实测修复）。共享角色用户的目录由角色权限范围决定，
+    # 显式改成不同值时明确报错，不再静默忽略。
+    if "alist_base_path" in data:
+        _new_bp = update_kwargs["alist_base_path"]
+        _rid_cur = update_kwargs.get("alist_role_id", user.get("alist_role_id", 0))
+        if _rid_cur:
+            _roles, _rerr = alist_get_roles_raw()
+            _role = next((r for r in (_roles or []) if r.get("id") == _rid_cur), None)
+            if _role and _role.get("name") == f"alistdisk-{username}":
+                _rid_new, _perr = alist_ensure_personal_role(username, _new_bp)
+                if _rid_new is None:
+                    return jsonify({"error": f"个人角色同步失败: {_perr}"}), 502
+                update_kwargs["alist_role_id"] = _rid_new
+            else:
+                _computed = _role_base_path(_rid_cur)
+                if _computed and _new_bp != _computed:
+                    return jsonify({"error": "该用户目录由共享角色权限范围决定，请修改角色权限范围或改绑个人角色"}), 400
+
     # 有角色时，实际 base_path 由角色的公共父目录决定（与 alist_update_user 逻辑一致）
     rid = update_kwargs.get("alist_role_id", user.get("alist_role_id", 0))
     if rid:
@@ -3283,7 +3392,7 @@ def admin_delete(username):
     # 双向同步：删除 AList 用户
     alist_id = user.get("alist_id", 0)
     if alist_id and CONFIG.get("alist_token"):
-        alist_delete_user(alist_id)
+        alist_delete_user(alist_id, username=username)
 
     delete_user_db(username)
     _audit("admin", "delete_user", f"删除用户 {username}")
@@ -3820,7 +3929,7 @@ tbody tr:hover{background:#f8fafd}
     <button onclick="doLogout()" style="padding:9px 22px;font-size:16px;border:1px solid #e74c3c;color:#e74c3c;background:#fff;border-radius:8px;cursor:pointer">退出登录</button>
   </div>
 </div>
-<p class="sub">用户管理 & AList 双向同步</p>
+<p class="sub">账号与盘符管理 · 文件操作日志 · 回收站台账 · 登录审计 · 通知推送 · 批量导入与配额</p>
 
 <div id="msg" class="msg"></div>
 
@@ -3836,6 +3945,7 @@ tbody tr:hover{background:#f8fafd}
 <div id="tab-users" class="tab-content active">
 <div class="card">
 <h2>添加用户 <span class="sync-arrow">&#8644;</span> <span style="font-size:16px;color:#27ae60;font-weight:normal">自动同步到 AList</span></h2>
+<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">创建本地账号并自动在 AList 建立同名用户与目录权限；盘符与卷标决定客户端挂载位置与显示名称。</p>
 <div class="row">
   <label>用户名</label><input id="nu" placeholder="用户名">
   <label>密码</label><input id="np" type="password" placeholder="密码">
@@ -3854,6 +3964,7 @@ tbody tr:hover{background:#f8fafd}
     <button class="btn-sm btn-success" onclick="quickSync()" id="quick-sync-btn">从 AList 一键同步</button>
   </span>
 </h2>
+<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">查看与编辑全部账号：修改 AList 路径、盘符与卷标，启用/禁用（可留备注备查）；“文件日志”按用户查操作记录，“从 AList 一键同步”导入 AList 侧用户。</p>
 <div id="quick-sync-msg" style="display:none;padding:12px 16px;border-radius:8px;margin-bottom:14px;font-size:16px"></div>
 <div class="search-box">
   <label style="min-width:auto;font-size:15px;color:#555;font-weight:500">搜索用户</label>
@@ -3873,6 +3984,7 @@ tbody tr:hover{background:#f8fafd}
 <div id="tab-alist" class="tab-content">
 <div class="card">
 <h2>AList 连接配置</h2>
+<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">配置 AList 地址与管理员账号；服务端自动获取并刷新 Token，作为双向同步与回收站操作的凭据基础。</p>
 <div class="row">
   <label>AList 地址</label><input id="alist-url" placeholder="http://YOUR_SERVER_IP:5244">
 </div>
@@ -3902,6 +4014,7 @@ tbody tr:hover{background:#f8fafd}
 
 <div class="card">
 <h2>同步结果</h2>
+<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">最近一次同步的逐条结果：成功、跳过与失败原因，便于核对两侧账号差异。</p>
 <div id="sync-stats" style="margin-bottom:8px"></div>
 <div id="sync-log" class="sync-log"></div>
 <p id="sync-placeholder" style="color:#999;font-size:17px;line-height:1.8">
@@ -3912,6 +4025,7 @@ tbody tr:hover{background:#f8fafd}
 
 <div class="card">
 <h2>AList 用户预览</h2>
+<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">导入前预览 AList 侧现有用户与权限，避免重复创建或权限错配。</p>
 <div id="alist-preview-info" style="font-size:13px;color:#888;margin-bottom:6px"></div>
 <table>
 <thead><tr><th>ID</th><th>用户名</th><th>路径</th><th>角色</th><th>状态</th></tr></thead>
@@ -3926,6 +4040,7 @@ tbody tr:hover{background:#f8fafd}
 <div id="tab-audit" class="tab-content">
 <div class="card">
 <h2>登录日志</h2>
+<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">记录客户端登录事件（用户、时间、来源），支持按用户查询与清空，用于审计账号使用情况。</p>
 <div class="row" style="gap:8px;align-items:center">
   <label style="min-width:auto">用户</label><input id="audit-user" placeholder="留空查全部" style="max-width:150px">
   <button class="btn-primary" onclick="loadAuditLogs()">查询</button>
@@ -3949,6 +4064,7 @@ tbody tr:hover{background:#f8fafd}
 <div id="tab-notify" class="tab-content">
 <div class="card">
 <h2>推送通知</h2>
+<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">向指定用户或全体在线客户端推送公告，自定义标题、内容与显示时长，客户端以托盘弹窗展示。</p>
 <div class="row">
   <label>目标用户</label><input id="notify-user" placeholder="留空则全员推送">
   <label>标题</label><input id="notify-title" placeholder="通知标题">
@@ -3964,6 +4080,7 @@ tbody tr:hover{background:#f8fafd}
 </div>
 <div class="card">
 <h2>通知历史</h2>
+<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">回溯已推送通知的内容、目标用户与发送时间。</p>
 <div class="row" style="gap:8px;align-items:center">
   <label style="min-width:auto">标题</label><input id="notify-search" placeholder="搜索标题" style="max-width:200px">
   <button class="btn-primary" onclick="searchNotifyHistory()">查询</button>
@@ -3996,6 +4113,7 @@ tbody tr:hover{background:#f8fafd}
   <!-- 用户配额管理 -->
   <div style="flex:0 0 auto;min-width:420px">
     <h2 style="margin:0 0 10px 0;font-size:18px">用户配额管理</h2>
+    <p style="color:#666;font-size:14px;margin:4px 0 10px;line-height:1.6">按用户设置网盘容量上限（MB，0=不限）并查询当前已用容量。</p>
     <div class="row" style="flex-wrap:nowrap;gap:10px 12px;align-items:center">
       <label style="min-width:auto">用户名</label><input id="quota-user" placeholder="用户名" style="max-width:120px">
       <label style="min-width:auto">配额(MB)</label><input id="quota-mb" type="number" placeholder="0=不限" style="max-width:100px">
@@ -4007,6 +4125,7 @@ tbody tr:hover{background:#f8fafd}
   <!-- 回收站管理 -->
   <div style="flex:1 1 0;min-width:0">
     <h2 style="margin:0 0 10px 0;font-size:18px">回收站管理</h2>
+    <p style="color:#666;font-size:14px;margin:4px 0 10px;line-height:1.6">按用户（留空=全部）浏览已删除项，可还原或彻底删除；每次还原/彻底删除均写入删除台账，点“删除日志”可查；支持定时自动清理与一键清空。</p>
     <div class="row" style="flex-wrap:nowrap;gap:8px 12px;align-items:center">
       <label style="min-width:auto">用户名</label><input id="recycle-user" placeholder="留空=全部" style="flex:1;max-width:180px;min-width:90px">
       <label style="min-width:auto">自动清理(天)</label><input id="recycle-auto-days" type="number" placeholder="0=不清理" style="max-width:80px">
@@ -5062,6 +5181,7 @@ async function loadFileLogs(content, username, filter, offset) {
       content.innerHTML = `
         <div style="text-align:center;margin-bottom:12px">
           <h3 style="margin:0;color:#1a73e8;font-size:20px">${esc(username)} - 文件操作日志</h3>
+          <p style="color:#666;font-size:13px;margin:4px 0 10px;line-height:1.6">记录该用户对网盘的创建/修改/删除/重命名操作；删除整个文件夹仅记一条目录记录；后台还原/彻底删除动作同样入账。</p>
         </div>
         <div style="margin-bottom:10px;text-align:center">${filterBtns}</div>
         <div style="text-align:center;padding:40px 20px">
@@ -5138,6 +5258,7 @@ async function loadFileLogs(content, username, filter, offset) {
     content.innerHTML = `
       <div style="text-align:center;margin-bottom:12px">
         <h3 style="margin:0;color:#1a73e8;font-size:20px">${esc(username)} - 文件操作日志</h3>
+        <p style="color:#666;font-size:13px;margin:4px 0 10px;line-height:1.6">记录该用户对网盘的创建/修改/删除/重命名操作；删除整个文件夹仅记一条目录记录；后台还原/彻底删除动作同样入账。</p>
         <small style="color:#999">总计 ${d.total} 条，第 ${currentPage}/${totalPages} 页</small>
         <button onclick="clearFileLogs('${esc(username)}')" style="margin-left:12px;padding:2px 10px;font-size:12px;background:#e74c3c;color:#fff;border:none;border-radius:4px;cursor:pointer">清空日志</button>
       </div>
@@ -5652,7 +5773,7 @@ def main():
     if args.del_user:
         u = get_user(args.del_user)
         if u and u.get("alist_id"):
-            alist_delete_user(u["alist_id"])
+            alist_delete_user(u["alist_id"], username=args.del_user)
         delete_user_db(args.del_user)
         print(f"  OK: 已删除用户 '{args.del_user}'")
         return
@@ -7098,6 +7219,14 @@ def client_recycle_delete():
                         if (r[1] or "").lower().startswith(_dl + "\\")]
                     if _lids:
                         conn.execute("DELETE FROM recycle_delete_logs WHERE id IN (%s)" % ",".join("?" * len(_lids)), _lids)
+                    # 回收站列表同样只留文件夹一条：子项实体已随文件夹整体移入回收目录，
+                    # 子项独立条目撤销，还原文件夹即带回全部子项（2026-12-11 实测修复）。
+                    _rids = [r[0] for r in conn.execute(
+                        "SELECT id,original_path FROM recycle_bin WHERE username=? AND remark='盘内删除' AND deleted_at>=?",
+                        (username, _cut)).fetchall()
+                        if (r[1] or "").lower().startswith(_dl + "\\")]
+                    if _rids:
+                        conn.execute("DELETE FROM recycle_bin WHERE id IN (%s)" % ",".join("?" * len(_rids)), _rids)
                 except Exception:
                     pass
             conn.commit()

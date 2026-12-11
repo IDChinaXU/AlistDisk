@@ -1554,6 +1554,7 @@ def mount_webdav(url, user, password, drive, label, config_name="ALIST_DRIVE", p
         if os.path.exists(drive + "\\") and _is_drive_ready(drive):
             _close_log()
             _notify_mount_success(drive)
+            _arm_file_log_monitor(drive)
             return True, "挂载成功"
 
         for _ in range(30):
@@ -1561,6 +1562,7 @@ def mount_webdav(url, user, password, drive, label, config_name="ALIST_DRIVE", p
             if os.path.exists(drive + "\\") and _is_drive_ready(drive):
                 _close_log()
                 _notify_mount_success(drive)
+                _arm_file_log_monitor(drive)
                 return True, "挂载成功"
             if my_proc.poll() is not None:
                 err_info = ""
@@ -3336,6 +3338,9 @@ class ZDriveLogHandler(FileSystemEventHandler):
         self._mod_pending = {}       # path -> {'first','last','size','dir'}
         self._modify_merge = 30.0    # 同一文件 20 秒内的多次变化合并成一条“修改”
         self._created_recently_lc = {}   # path_lower -> 时间（新建 60 秒内抑制“修改”）
+        self._created_size_lc = {}       # path_lower -> 新建时大小（区分上传抖动与真编辑）
+        self._pushed_recent = {}         # (类型,路径,目标) -> 时间：双通道同源去重
+        self._last_mod_push = {}         # path_lower -> 最近一次"修改"落地时间
         self._deleted_since = {}         # (dir_lower, name) -> 时间（代理删除后缓存滞后的标记）
         self._baseline_done = 0.0
         self._last_full_scan = 0.0
@@ -3441,6 +3446,24 @@ class ZDriveLogHandler(FileSystemEventHandler):
         # 最后一道过滤，防止临时文件从任何分支漏入队列
         if _is_temp_file(src) or _is_temp_file(dest):
             return
+        if event_type == '新建':
+            self._created_size_lc[src.lower()] = file_size
+            if len(self._created_size_lc) > 1200:
+                self._created_size_lc.clear()
+        # watchdog 轮询与目录快照 diff 是两条独立通道，同一操作可能各报一次且间隔
+        # 超过服务端判重窗口：客户端按(类型+路径+目标)60 秒权威去重（2026-12-11）。
+        _now = time.time()
+        if event_type in ('新建', '删除', '重命名', '移动出'):
+            _k = (event_type, src.lower(), (dest or '').lower())
+            if _now - self._pushed_recent.get(_k, 0) < 60:
+                return
+            self._pushed_recent[_k] = _now
+            if len(self._pushed_recent) > 2000:
+                self._pushed_recent = {k: v for k, v in self._pushed_recent.items() if _now - v < 120}
+        if event_type == '修改':
+            if _now - self._last_mod_push.get(src.lower(), 0) < 45:
+                return
+            self._last_mod_push[src.lower()] = _now
         self._put_log({
             "event_type": event_type, "path": src,
             "dest_path": dest or "", "is_dir": is_dir,
@@ -3457,6 +3480,7 @@ class ZDriveLogHandler(FileSystemEventHandler):
             # 同一路径只能由抢到的那一方落地，否则一次保存记两条“修改”。
             if self._pending_modifies.pop(p, None) is None:
                 continue
+            self._mod_pending.pop(p, None)
             try:
                 if not os.path.exists(p):
                     continue
@@ -3464,6 +3488,14 @@ class ZDriveLogHandler(FileSystemEventHandler):
             except Exception:
                 _sz = 0
             self._push('修改', p, is_dir=False, file_size=_sz or info['size'], ts=info['first'])
+
+    def _flush_modify_for(self, p):
+        """删除落地前先把该路径静置中的"修改"落地，避免修改后很快删除整条丢失。"""
+        info = self._pending_modifies.pop(p, None)
+        info2 = self._mod_pending.pop(p, None)
+        info = info or info2
+        if info:
+            self._push('修改', p, is_dir=False, file_size=info.get('size', 0), ts=info['first'])
 
     def _under_deleted_dir(self, q, now):
         """路径是否位于近期已整体删除的目录之下（是则不单独记日志）。"""
@@ -3488,6 +3520,9 @@ class ZDriveLogHandler(FileSystemEventHandler):
                 self._recent_deleted.pop(p, None)
         self._pending_proxy_deletes = [e for e in self._pending_proxy_deletes
                                        if not e[1].lower().startswith(ql + "\\")]
+        for _pm in [k for k in list(self._pending_modifies.keys()) + list(self._mod_pending.keys())
+                    if k.lower().startswith(ql + "\\")]:
+            self._flush_modify_for(_pm)
 
     def _flush_proxy_deletes(self, now):
         """缓冲到期的删除落地；整文件夹删除的子项在登记时已被撤销。"""
@@ -3499,6 +3534,7 @@ class ZDriveLogHandler(FileSystemEventHandler):
         for _, q, info in due:
             if self._under_deleted_dir(q, now):
                 continue
+            self._flush_modify_for(q)
             self._emit('删除', q, info)
 
     def _flush_pending_deletes(self, now):
@@ -3545,6 +3581,7 @@ class ZDriveLogHandler(FileSystemEventHandler):
             self._size_cache.pop(p, None)
             self._created_recently.pop(p, None)
             self._last_mod.pop(p, None)
+            self._flush_modify_for(p)
             self._push('删除', p, is_dir=info["is_dir"], file_size=info["size"])
 
     def _match_rename_candidate(self, new_path, now):
@@ -3687,12 +3724,20 @@ class ZDriveLogHandler(FileSystemEventHandler):
         """真实修改：45 秒内同一文件合并一条，新建 60 秒内的变化视为上传抖动。"""
         _lc = path.lower()
         _c = self._created_recently_lc.get(_lc)
-        if _c and now - _c < 40:
+        if _c and now - _c < 40 and info[1] == self._created_size_lc.get(_lc, info[1]):
+            # 新建后短时间且大小未变 = 上传完成后 AList 重写目录项的抖动；
+            # 大小变了就是真编辑，必须记“修改”（2026-12-11 实测修复）
+            return
+        if now - self._last_mod_push.get(_lc, 0) < 45:
+            # 同一次编辑的 mtime 抖动会在落地后再次进入合并队列：45 秒内不重复记
             return
         _pm = self._mod_pending.get(path)
         if _pm:
-            _pm['last'] = now
-            _pm['size'] = info[1]
+            # 仅大小变化才刷新合并窗口：网络盘 mtime 抖动会让"last"永远更新、
+            # 合并窗口永不收敛，修改日志被无限推迟（2026-12-11 实测修复）
+            if info[1] != _pm['size']:
+                _pm['last'] = now
+                _pm['size'] = info[1]
         else:
             self._mod_pending[path] = {'first': now, 'last': now, 'size': info[1]}
 
@@ -3703,6 +3748,7 @@ class ZDriveLogHandler(FileSystemEventHandler):
                 continue
             if self._mod_pending.pop(p, None) is None:
                 continue
+            self._pending_modifies.pop(p, None)
             try:
                 if not os.path.isfile(p):
                     continue
@@ -3779,7 +3825,12 @@ class ZDriveLogHandler(FileSystemEventHandler):
                 self._deleted_since.pop(_k, None)
                 continue
             if self._created_recently_lc.get(p.lower()) and now - self._created_recently_lc[p.lower()] < 30:
-                continue
+                # 新建后很快被真删：路径确实消失则仍要记删除；仍在盘上才是缓存抖动
+                try:
+                    if os.path.exists(p):
+                        continue
+                except Exception:
+                    pass
             if self._under_deleted_dir(p, now):
                 continue
             if old[r][2]:
@@ -3830,8 +3881,8 @@ class ZDriveLogHandler(FileSystemEventHandler):
             except Exception:
                 _is_dir = False
             info = (0, self._get_cached_size(q), 1 if _is_dir else 0)
-        if self._created_recently_lc.get(q.lower()) and now - self._created_recently_lc[q.lower()] < 30:
-            return
+        # 代理删除成功是权威证据：不受"新建 30 秒内抑制抖动"规则影响，
+        # 否则新建后很快删除的文件夹/文件会整条丢失删除日志（2026-12-11 实测修复）。
         self._created_recently_lc.pop(q.lower(), None)
         if not self._under_deleted_dir(q, now):
             self._pending_proxy_deletes.append((now + 3.0, q, info))
@@ -3969,7 +4020,8 @@ class ZDriveLogHandler(FileSystemEventHandler):
                 # 刚新建的文件：rclone 上传完成后 AList 侧会重写一次目录项，watchdog 表现为
                 # “删除→重现”，会紧跟着“新建”多记一条“修改”（2026-12-09 实测每个新文件都多一条）。
                 # 新建 60 秒内一律不记“修改”，只更新基线。
-                if src in self._created_recently and now - self._created_recently[src] < 60:
+                if (src in self._created_recently and now - self._created_recently[src] < 60
+                        and sz == self._created_size_lc.get(src.lower(), sz)):
                     self._seen_state[src] = (_mt, sz)
                     self._update_size_cache(src, sz)
                     return
@@ -3987,11 +4039,15 @@ class ZDriveLogHandler(FileSystemEventHandler):
                 self._update_size_cache(src, sz)
                 self._last_mod[src] = {'time': now, 'size': sz}
                 self._created_recently[src] = now
+                if now - self._last_mod_push.get(src.lower(), 0) < 45:
+                    self._seen_state[src] = (_mt, sz)
+                    return
                 # 与 modified 分支一致：挂起后合并落地，避免一次保存出两条“修改”
                 _pm = self._pending_modifies.get(src)
                 if _pm:
-                    _pm['last'] = now
-                    _pm['size'] = sz
+                    if sz != _pm['size']:
+                        _pm['last'] = now
+                        _pm['size'] = sz
                 else:
                     self._pending_modifies[src] = {'first': now, 'last': now, 'size': sz}
                 return
@@ -4352,6 +4408,33 @@ def _notify_disk_delete(win_path):
         logging.warning(f"[FileLog] 删除通知失败: {e}")
 
 
+def _arm_file_log_monitor(drive):
+    """挂载成功后为该盘符(重)注册文件日志监控。
+    修复登录瞬间盘符未就绪、或挂载失败重试/断线重连后监控缺失导致日志静默丢失
+    （2026-12-11 实测修复）。"""
+    global _file_log_observer
+    try:
+        dl = _actual_drive(drive)
+        path = dl + "\\"
+        if not os.path.isdir(path):
+            return
+        letter = dl[0].upper()
+        for obs in list(_all_file_log_observers):
+            if isinstance(obs, dict) and obs.get("drive_letter") == letter:
+                stop_file_log_monitor(obs)
+                try:
+                    _all_file_log_observers.remove(obs)
+                except ValueError:
+                    pass
+        obs = start_file_log_monitor(path, _file_log_queue)
+        if obs:
+            _all_file_log_observers.append(obs)
+            if _file_log_observer is None:
+                _file_log_observer = obs
+    except Exception as e:
+        logging.warning(f"[FileLog] 挂载后注册监控失败: {e}")
+
+
 def start_file_log_monitor(drive_path, log_queue):
     drive_letter = 'Z'
     if len(drive_path) >= 2 and drive_path[1] == ':':
@@ -4359,7 +4442,8 @@ def start_file_log_monitor(drive_path, log_queue):
     elif not drive_path:
         return None
 
-    monitors = {'zdrive': None, 'recent': None, 'clip_thread': None, 'stop_evt': threading.Event()}
+    monitors = {'zdrive': None, 'recent': None, 'clip_thread': None, 'stop_evt': threading.Event(),
+                'drive_letter': drive_letter}
 
     # 1. Z盘文件系统事件
     if HAS_WATCHDOG and PollingObserver is not None:
@@ -5307,6 +5391,25 @@ class NOTIFYICONDATA(ctypes.Structure):
     ]
 
 
+def _load_brand_icon():
+    """优先提取 exe 内嵌品牌图标（16x16 小图标），失败回退绘制图标。"""
+    try:
+        if getattr(sys, "frozen", False):
+            large = wt.HICON()
+            small = wt.HICON()
+            n = ctypes.windll.user32.ExtractIconExW(
+                sys.executable, 0, ctypes.byref(large), ctypes.byref(small), 1)
+            if n > 0 and small:
+                if large:
+                    ctypes.windll.user32.DestroyIcon(large)
+                return small
+            if n > 0 and large:
+                return large
+    except Exception:
+        pass
+    return _create_simple_icon()
+
+
 def _create_simple_icon():
     """创建 16x16 蓝色圆形图标"""
     width, height = 16, 16
@@ -5477,7 +5580,7 @@ class NativeTrayIcon:
             print("[Tray] Failed to create message window")
             return
 
-        self._hicon = _create_simple_icon()
+        self._hicon = _load_brand_icon()
 
         nid = NOTIFYICONDATA()
         nid.cbSize = ctypes.sizeof(NOTIFYICONDATA)
@@ -5530,14 +5633,14 @@ class NativeTrayIcon:
         items = [
             ("", self.tooltip, None, False, False),
             None,
-            ("\U0001f4c2", "打开磁盘", IDM_OPEN, False, False),
+            ("\U0001f4c2", "在资源管理器中打开磁盘", IDM_OPEN, False, False),
             None,
             ("\u2705" if is_autostart_enabled() else "\u25cb",
              "开机自动挂载", IDM_AUTOSTART, True, is_autostart_enabled()),
             None,
-            ("\U0001f504", "切换账号", IDM_LOGOUT, False, False),
-            ("\U0001f4e4", "卸载磁盘", IDM_UNMOUNT, False, False),
-            ("\u274e", "退出程序", IDM_EXIT, False, False),
+            ("\U0001f504", "切换账号（重新登录）", IDM_LOGOUT, False, False),
+            ("\U0001f4e4", "卸载磁盘（文件保留在服务器）", IDM_UNMOUNT, False, False),
+            ("\u274e", "退出程序（自动卸载磁盘）", IDM_EXIT, False, False),
         ]
 
         C_MENU_TEXT = "#1E293B"
@@ -7385,22 +7488,18 @@ def main():
             _mount_done_event.wait(timeout=120)
             time.sleep(3)
             global _file_log_observer, _all_file_log_observers, _file_log_uploader_stop
+            # 必须先停掉旧监控线程再清列表：只 clear() 会让挂载成功时注册的监控
+            # 与回调重注册的监控双实例并行，各自去重导致同操作重复上报（2026-12-11）。
+            for _obs in list(_all_file_log_observers):
+                stop_file_log_monitor(_obs)
             _all_file_log_observers.clear()
             if drives and len(drives) >= 1:
                 for d in drives:
-                    dl = _actual_drive(d.get("drive_letter", "Z:"))
-                    if os.path.isdir(dl + "\\"):
-                        obs = start_file_log_monitor(dl + "\\", _file_log_queue)
-                        if obs:
-                            _all_file_log_observers.append(obs)
+                    _arm_file_log_monitor(d.get("drive_letter", "Z:"))
             else:
-                actual = _actual_drive(drive)
-                if os.path.isdir(actual + "\\"):
-                    obs = start_file_log_monitor(actual + "\\", _file_log_queue)
-                    if obs:
-                        _all_file_log_observers.append(obs)
+                _arm_file_log_monitor(drive)
             _file_log_observer = _all_file_log_observers[0] if _all_file_log_observers else None
-            if _file_log_observer:
+            if _file_log_uploader_stop is None:
                 _file_log_uploader_stop = threading.Event()
                 threading.Thread(
                     target=_file_log_uploader,
