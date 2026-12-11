@@ -82,9 +82,7 @@ AlistDisk 客户端 ──HTTP(9800)──▶ AuthServer 认证 / 管理 / 日�
 
 ![回收站删除日志](docs/images/admin-recycle-delete-logs.png)
 
-**管理后台 · 登录日志 / AList 同步**：登录审计与 AList 用户/角色双向同步结果。
-
-![登录日志](docs/images/admin-audit.png)
+**管理后台 · AList 同步**：AList 用户/角色双向同步结果。
 
 ![AList 同步](docs/images/admin-alist-sync.png)
 
