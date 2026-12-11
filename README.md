@@ -58,6 +58,14 @@ AlistDisk 客户端 ──HTTP(9800)──▶ AuthServer 认证 / 管理 / 日�
 
 ![客户端登录窗](docs/images/client-login.png)
 
+**托盘右键菜单**：打开磁盘、开机自动挂载、切换账号、卸载磁盘（文件保留服务器）、退出自动卸载。
+
+![托盘右键菜单](docs/images/client-tray-menu.png)
+
+**此电脑视图**：挂载盘以系统默认磁盘图标呈现，容量/可用空间与本地盘一致体验。
+
+![此电脑挂载盘](docs/images/client-this-pc.png)
+
 **管理后台 · 用户管理**：账号、AList 路径、角色、盘符与卷标、在线状态一屏总览；启用/禁用备注留痕回显。
 
 ![管理后台用户管理](docs/images/admin-users.png)
