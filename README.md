@@ -56,7 +56,7 @@ AlistDisk 客户端 ──HTTP(9800)──▶ AuthServer 认证 / 管理 / 日�
 
 **客户端登录窗**：服务端地址 + 账号密码 + 记住密码/自动登录，登录即挂载后台分配的盘符。
 
-![客户端登录窗](docs/images/client-login.png)
+![客户端登录窗](docs/images/client-login.png?v=2)
 
 **托盘右键菜单**：打开磁盘、开机自动挂载、切换账号、卸载磁盘（文件保留服务器）、退出自动卸载。
 
