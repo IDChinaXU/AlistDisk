@@ -3813,82 +3813,104 @@ ADMIN_HTML = r"""
 <title>AlistDisk远程磁盘 认证服务管理</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
+:root{--pri:#2563EB;--pri-h:#1D4ED8;--pri-bg:#EFF6FF;--ok:#16A34A;--ok-bg:#F0FDF4;
+      --warn:#D97706;--warn-bg:#FFFBEB;--err:#DC2626;--err-bg:#FEF2F2;
+      --txt:#1E293B;--sub:#64748B;--line:#E2E8F0;--bg:#F1F5F9;--card:#FFFFFF;--radius:14px}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;
-     background:#f0f2f5;color:#333;min-height:100vh;font-size:16px;line-height:1.6}
-.wrap{width:98%;max-width:none;margin:0 auto;padding:30px 20px}
-h1{font-size:28px;margin-bottom:4px;letter-spacing:.5px}
-.sub{color:#888;font-size:16px;margin-bottom:22px}
-.card{background:#fff;border-radius:12px;padding:26px 30px;margin-bottom:20px;
-      box-shadow:0 2px 8px rgba(0,0,0,.06)}
-.card h2{font-size:19px;margin-bottom:16px;color:#1a73e8;display:flex;align-items:center;gap:10px}
+     background:var(--bg);color:var(--txt);min-height:100vh;font-size:14px;line-height:1.6}
+.wrap{width:min(1440px,98%);margin:0 auto;padding:0 20px 40px}
+h1{font-size:22px;font-weight:700;letter-spacing:.2px}
+.sub{color:var(--sub);font-size:13px;margin:2px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+      padding:22px 24px;margin-bottom:18px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.card h2{font-size:16px;margin-bottom:14px;color:var(--txt);display:flex;align-items:center;gap:10px;font-weight:700}
+.card h2::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--pri);flex-shrink:0}
+.desc{color:var(--sub);font-size:13px;margin:-6px 0 14px;line-height:1.65}
 .row{display:flex;gap:12px;margin-bottom:12px;align-items:center;flex-wrap:wrap}
-.row label{min-width:90px;font-size:16px;color:#555;font-weight:500}
-.row input,.row select{flex:1;min-width:110px;padding:9px 13px;border:1px solid #d9d9d9;
-     border-radius:8px;font-size:16px;outline:none;transition:border-color .2s}
-.row input:focus,.row select:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.12)}
-button{padding:9px 20px;border:none;border-radius:8px;font-size:16px;cursor:pointer;transition:all .2s;font-weight:500}
-.btn-primary{background:#1a73e8;color:#fff}.btn-primary:hover{background:#1557b0;box-shadow:0 2px 6px rgba(26,115,232,.3)}
-.btn-success{background:#27ae60;color:#fff}.btn-success:hover{background:#219a52;box-shadow:0 2px 6px rgba(39,174,96,.3)}
-.btn-warning{background:#f39c12;color:#fff}.btn-warning:hover{background:#d68910}
-.btn-danger{background:#e74c3c;color:#fff}.btn-danger:hover{background:#c0392b;box-shadow:0 2px 6px rgba(231,76,60,.3)}
-.btn-outline{background:#fff;color:#1a73e8;border:1px solid #1a73e8}.btn-outline:hover{background:#e8f0fe}
-.btn-sm{padding:7px 18px;font-size:15px}
-.table-scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:16px}
-th,td{padding:14px 14px;text-align:left;border-bottom:1px solid #f0f0f0}
-th{background:#f8f9fb;color:#555;font-weight:600;font-size:15px;letter-spacing:.3px}
-tbody tr:hover{background:#f8fafd}
-.badge{display:inline-block;padding:4px 14px;border-radius:12px;font-size:14px;font-weight:500}
-.badge-on{background:#e6f7e6;color:#27ae60}
-.badge-off{background:#fde8e8;color:#e74c3c}
-.badge-alist{background:#e8f0fe;color:#1a73e8}
-.badge-online{background:#e6f7e6;color:#27ae60}
-.badge-offline{background:#f5f5f5;color:#999}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
-.dot-on{background:#27ae60;box-shadow:0 0 4px rgba(39,174,96,.4)}.dot-off{background:#ccc}
-.update-banner{background:#fff3e0;color:#e65100;padding:12px 20px;border-radius:10px;margin-bottom:14px;
-               display:none;font-size:14px;align-items:center;gap:10px}
-.update-banner button{background:#e65100;color:#fff;padding:7px 18px;font-size:14px}
-.msg{padding:12px 18px;border-radius:8px;margin-bottom:12px;font-size:16px;display:none;font-weight:500}
-.msg-ok{background:#e6f7e6;color:#27ae60}
-.msg-err{background:#fde8e8;color:#e74c3c}
-.tabs{display:flex;gap:6px;margin-bottom:20px}
-.tab{padding:11px 30px;border-radius:10px 10px 0 0;background:#e8e8e8;cursor:pointer;
-     font-size:17px;color:#666;transition:all .2s;font-weight:500}
-.tab.active{background:#fff;color:#1a73e8;font-weight:600;box-shadow:0 -2px 8px rgba(0,0,0,.06)}
+.row label{min-width:76px;font-size:13px;color:var(--sub);font-weight:600}
+.row input,.row select{flex:1;min-width:110px;padding:8px 12px;border:1px solid var(--line);
+     border-radius:8px;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s;background:#fff;color:var(--txt)}
+.row input:focus,.row select:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+button{padding:8px 18px;border:none;border-radius:8px;font-size:14px;cursor:pointer;transition:all .18s;font-weight:600}
+button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.btn-primary{background:var(--pri);color:#fff}.btn-primary:hover{background:var(--pri-h);box-shadow:0 2px 8px rgba(37,99,235,.35)}
+.btn-success{background:var(--ok);color:#fff}.btn-success:hover{background:#15803D;box-shadow:0 2px 8px rgba(22,163,74,.3)}
+.btn-warning{background:var(--warn);color:#fff}.btn-warning:hover{background:#B45309}
+.btn-danger{background:var(--err);color:#fff}.btn-danger:hover{background:#B91C1C;box-shadow:0 2px 8px rgba(220,38,38,.3)}
+.btn-outline{background:#fff;color:var(--pri);border:1px solid var(--pri)}.btn-outline:hover{background:var(--pri-bg)}
+.btn-logout{background:#fff;color:var(--err);border:1px solid var(--err)}.btn-logout:hover{background:var(--err-bg)}
+.btn-sm{padding:6px 14px;font-size:13px}
+.table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.table-scroll table{min-width:960px}
+#tab-users .table-scroll table{min-width:1200px}
+th:nth-child(5),td:nth-child(5){white-space:nowrap}
+#tab-users th:nth-child(8),#tab-users td:nth-child(8){white-space:nowrap}
+#tab-users th,#tab-users td{padding:8px 8px}
+#tab-users .btn{padding:4px 8px;font-size:12px;margin:2px 2px 2px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid #F1F5F9}
+th{background:#F8FAFC;color:var(--sub);font-weight:600;font-size:12.5px;letter-spacing:.4px}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#F8FAFC}
+.badge{display:inline-block;padding:3px 12px;border-radius:999px;font-size:12px;font-weight:600}
+.badge-on{background:var(--ok-bg);color:var(--ok)}
+.badge-off{background:var(--err-bg);color:var(--err)}
+.badge-alist{background:var(--pri-bg);color:var(--pri)}
+.badge-online{background:var(--ok-bg);color:var(--ok)}
+.badge-offline{background:#F1F5F9;color:#94A3B8}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot-on{background:var(--ok);box-shadow:0 0 4px rgba(22,163,74,.4)}.dot-off{background:#CBD5E1}
+.update-banner{background:var(--warn-bg);color:#B45309;padding:10px 16px;border-radius:10px;margin-bottom:14px;
+               display:none;font-size:13px;align-items:center;gap:10px;border:1px solid #FDE68A}
+.update-banner button{background:var(--warn);color:#fff;padding:6px 16px;font-size:13px}
+.msg{padding:10px 16px;border-radius:8px;margin-bottom:12px;font-size:14px;display:none;font-weight:600}
+.msg-ok{background:var(--ok-bg);color:var(--ok)}
+.msg-err{background:var(--err-bg);color:var(--err)}
+.tabs{display:flex;gap:4px;margin:0 0 18px;background:#fff;border:1px solid var(--line);border-radius:12px;
+      padding:6px;position:sticky;top:60px;z-index:40;box-shadow:0 1px 3px rgba(15,23,42,.05);overflow-x:auto}
+.tab{padding:8px 22px;border-radius:8px;background:transparent;cursor:pointer;
+     font-size:14px;color:var(--sub);transition:all .18s;font-weight:600;white-space:nowrap}
+.tab:hover{background:var(--pri-bg);color:var(--pri)}
+.tab.active{background:var(--pri);color:#fff;font-weight:600;box-shadow:0 2px 6px rgba(37,99,235,.3)}
 .tab-content{display:none}.tab-content.active{display:block}
-.sync-log{background:#f8f9fa;border-radius:8px;padding:14px 18px;font-size:15px;
+.sync-log{background:#F8FAFC;border:1px solid var(--line);border-radius:8px;padding:12px 16px;font-size:13px;
           font-family:Consolas,monospace;max-height:280px;overflow-y:auto;margin-top:12px;
-          white-space:pre-wrap;color:#555;display:none}
-.stat{display:inline-block;padding:6px 20px;border-radius:20px;font-size:16px;font-weight:600;margin-right:10px}
-.stat-ok{background:#e6f7e6;color:#27ae60}
-.stat-info{background:#e8f0fe;color:#1a73e8}
-.sync-arrow{display:inline-block;margin:0 8px;font-size:18px;color:#1a73e8}
-.login-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);
+          white-space:pre-wrap;color:#475569;display:none}
+.stat{display:inline-block;padding:4px 16px;border-radius:999px;font-size:13px;font-weight:600;margin-right:8px}
+.stat-ok{background:var(--ok-bg);color:var(--ok)}
+.stat-info{background:var(--pri-bg);color:var(--pri)}
+.sync-arrow{display:inline-block;margin:0 6px;font-size:16px;color:var(--pri)}
+.login-overlay{position:fixed;top:0;left:0;width:100%;height:100%;
+               background:linear-gradient(135deg,#1E3A8A 0%,#2563EB 55%,#38BDF8 100%);
                display:flex;align-items:center;justify-content:center;z-index:999}
-.login-box{background:#fff;border-radius:16px;padding:40px 44px;width:420px;box-shadow:0 12px 40px rgba(0,0,0,.2)}
-.login-box h2{font-size:22px;color:#1a73e8;margin-bottom:20px;text-align:center}
-.login-box input{width:100%;padding:12px 16px;border:1px solid #d9d9d9;border-radius:10px;
-                 font-size:16px;outline:none;margin-bottom:14px;transition:border-color .2s}
-.login-box input:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.12)}
-.login-box button{width:100%;padding:12px;border:none;border-radius:10px;background:#1a73e8;
-                  color:#fff;font-size:16px;cursor:pointer;font-weight:600}
-.login-box button:hover{background:#1557b0}
-.login-box .err{color:#e74c3c;font-size:14px;margin-bottom:10px;display:none}
-.hw-section{margin-bottom:16px;border:1px solid #e8e8e8;border-radius:10px;padding:14px 18px}
-.hw-title{font-size:16px;font-weight:600;color:#1a73e8;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #f0f0f0}
-.hw-row{display:flex;padding:4px 0;font-size:15px}
-.hw-label{min-width:100px;color:#888;flex-shrink:0}
-.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.header-actions button{margin-left:8px}
-.action-btn{padding:6px 14px !important;font-size:14px !important;border-radius:6px !important;white-space:nowrap;display:inline-block;margin:2px 3px}
+.login-box{background:#fff;border-radius:18px;padding:38px 40px;width:400px;box-shadow:0 24px 60px rgba(15,23,42,.35)}
+.login-box h2{font-size:20px;color:var(--txt);margin-bottom:18px;text-align:center;font-weight:700}
+.login-box input{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;
+                 font-size:14px;outline:none;margin-bottom:12px;transition:border-color .2s,box-shadow .2s}
+.login-box input:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.login-box button{width:100%;padding:11px;border:none;border-radius:10px;background:var(--pri);
+                  color:#fff;font-size:15px;cursor:pointer;font-weight:700}
+.login-box button:hover{background:var(--pri-h)}
+.login-box .err{color:var(--err);font-size:13px;margin-bottom:10px;display:none}
+.hw-section{margin-bottom:14px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.hw-title{font-size:14px;font-weight:700;color:var(--pri);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #F1F5F9}
+.hw-row{display:flex;padding:3px 0;font-size:13px}
+.hw-label{min-width:100px;color:var(--sub);flex-shrink:0}
+.header-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:50;
+            background:rgba(241,245,249,.92);backdrop-filter:blur(8px);padding:14px 0 10px}
+.brand{display:flex;align-items:center;gap:10px}
+.ver{font-size:12px;color:var(--pri);background:var(--pri-bg);border:1px solid #BFDBFE;padding:2px 10px;border-radius:999px;font-weight:600}
+.header-actions{display:flex;gap:8px}
+.header-actions button{margin-left:0}
+.action-btn{padding:5px 12px !important;font-size:12.5px !important;border-radius:6px !important;white-space:nowrap;display:inline-block;margin:2px 3px}
 .search-box{display:flex;align-items:center;gap:8px;margin-bottom:14px}
-.search-box input{flex:1;max-width:320px;padding:9px 14px;border:1px solid #d9d9d9;border-radius:8px;font-size:15px;outline:none;transition:border-color .2s}
-.search-box input:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.12)}
+.search-box input{flex:1;max-width:320px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;outline:none;transition:border-color .2s,box-shadow .2s}
+.search-box input:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 .pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;padding:8px 0}
-.pagination button{padding:7px 18px;font-size:14px;border-radius:6px;cursor:pointer;border:1px solid #d9d9d9;background:#fff;color:#333}
+.pagination button{padding:6px 16px;font-size:13px;border-radius:6px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--txt)}
 .pagination button:disabled{opacity:0.4;cursor:not-allowed}
-.pagination span{font-size:14px;color:#666}
+.pagination span{font-size:13px;color:var(--sub)}
+@media (max-width:900px){.tabs{position:static}.header-bar{position:static;flex-wrap:wrap}.row label{min-width:100%}}
 </style>
 </head>
 <body>
@@ -3921,12 +3943,12 @@ tbody tr:hover{background:#f8fafd}
 
 <div class="wrap" id="main-wrap" style="display:none">
 <div class="header-bar">
-  <div>
-    <h1 style="margin:0">AlistDisk远程磁盘 认证服务 <span style="font-size:16px;color:#999;font-weight:normal">v1.17.0</span></h1>
+  <div class="brand">
+    <h1 style="margin:0">AlistDisk远程磁盘 认证服务</h1><span class="ver">v1.17.0</span>
   </div>
   <div class="header-actions">
-    <button onclick="showChangePassword()" style="padding:9px 22px;font-size:16px;border:1px solid #1a73e8;color:#1a73e8;background:#fff;border-radius:8px;cursor:pointer">修改密码</button>
-    <button onclick="doLogout()" style="padding:9px 22px;font-size:16px;border:1px solid #e74c3c;color:#e74c3c;background:#fff;border-radius:8px;cursor:pointer">退出登录</button>
+    <button class="btn-outline btn-sm" onclick="showChangePassword()">修改密码</button>
+    <button class="btn-logout btn-sm" onclick="doLogout()">退出登录</button>
   </div>
 </div>
 <p class="sub">账号与盘符管理 · 文件操作日志 · 回收站台账 · 登录审计 · 通知推送 · 批量导入与配额</p>
@@ -3945,7 +3967,7 @@ tbody tr:hover{background:#f8fafd}
 <div id="tab-users" class="tab-content active">
 <div class="card">
 <h2>添加用户 <span class="sync-arrow">&#8644;</span> <span style="font-size:16px;color:#27ae60;font-weight:normal">自动同步到 AList</span></h2>
-<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">创建本地账号并自动在 AList 建立同名用户与目录权限；盘符与卷标决定客户端挂载位置与显示名称。</p>
+<p class="desc">创建本地账号并自动在 AList 建立同名用户与目录权限；盘符与卷标决定客户端挂载位置与显示名称。</p>
 <div class="row">
   <label>用户名</label><input id="nu" placeholder="用户名">
   <label>密码</label><input id="np" type="password" placeholder="密码">
@@ -3959,12 +3981,12 @@ tbody tr:hover{background:#f8fafd}
 </div>
 
 <div class="card">
-<h2>用户列表 <span id="user-count" style="font-size:16px;color:#999;font-weight:normal"></span>
+<h2>用户列表 <span id="user-count" style="font-size:13px;color:#64748B;font-weight:normal"></span>
   <span style="margin-left:auto">
     <button class="btn-sm btn-success" onclick="quickSync()" id="quick-sync-btn">从 AList 一键同步</button>
   </span>
 </h2>
-<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">查看与编辑全部账号：修改 AList 路径、盘符与卷标，启用/禁用（可留备注备查）；“文件日志”按用户查操作记录，“从 AList 一键同步”导入 AList 侧用户。</p>
+<p class="desc">查看与编辑全部账号：修改 AList 路径、盘符与卷标，启用/禁用（可留备注备查）；“文件日志”按用户查操作记录，“从 AList 一键同步”导入 AList 侧用户。</p>
 <div id="quick-sync-msg" style="display:none;padding:12px 16px;border-radius:8px;margin-bottom:14px;font-size:16px"></div>
 <div class="search-box">
   <label style="min-width:auto;font-size:15px;color:#555;font-weight:500">搜索用户</label>
@@ -3984,7 +4006,7 @@ tbody tr:hover{background:#f8fafd}
 <div id="tab-alist" class="tab-content">
 <div class="card">
 <h2>AList 连接配置</h2>
-<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">配置 AList 地址与管理员账号；服务端自动获取并刷新 Token，作为双向同步与回收站操作的凭据基础。</p>
+<p class="desc">配置 AList 地址与管理员账号；服务端自动获取并刷新 Token，作为双向同步与回收站操作的凭据基础。</p>
 <div class="row">
   <label>AList 地址</label><input id="alist-url" placeholder="http://YOUR_SERVER_IP:5244">
 </div>
@@ -3996,7 +4018,7 @@ tbody tr:hover{background:#f8fafd}
 </div>
 <div class="row">
   <label>管理员Token</label><input id="alist-token" type="password" placeholder="自动获取，无需手动填写" readonly style="background:#f5f5f5">
-  <span id="alist-token-status" style="font-size:16px;color:#999;margin-left:10px;white-space:nowrap"></span>
+  <span id="alist-token-status" style="font-size:13px;color:#64748B;margin-left:10px;white-space:nowrap"></span>
 </div>
 <div class="row" style="gap:8px">
   <button class="btn-outline" onclick="testAList()">测试连接</button>
@@ -4005,7 +4027,7 @@ tbody tr:hover{background:#f8fafd}
   <button class="btn-primary" onclick="saveAListConfig()">保存配置</button>
 </div>
 <div class="row" style="margin-top:6px">
-  <label style="min-width:auto;font-size:16px;color:#999">
+  <label style="min-width:auto;font-size:13px;color:#64748B">
     <input type="checkbox" id="alist-sync-login" checked style="width:auto;margin-right:6px">
     登录时代理验证 AList 凭据（本地未匹配时自动尝试 AList 认证）
   </label>
@@ -4014,7 +4036,7 @@ tbody tr:hover{background:#f8fafd}
 
 <div class="card">
 <h2>同步结果</h2>
-<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">最近一次同步的逐条结果：成功、跳过与失败原因，便于核对两侧账号差异。</p>
+<p class="desc">最近一次同步的逐条结果：成功、跳过与失败原因，便于核对两侧账号差异。</p>
 <div id="sync-stats" style="margin-bottom:8px"></div>
 <div id="sync-log" class="sync-log"></div>
 <p id="sync-placeholder" style="color:#999;font-size:17px;line-height:1.8">
@@ -4025,7 +4047,7 @@ tbody tr:hover{background:#f8fafd}
 
 <div class="card">
 <h2>AList 用户预览</h2>
-<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">导入前预览 AList 侧现有用户与权限，避免重复创建或权限错配。</p>
+<p class="desc">导入前预览 AList 侧现有用户与权限，避免重复创建或权限错配。</p>
 <div id="alist-preview-info" style="font-size:13px;color:#888;margin-bottom:6px"></div>
 <table>
 <thead><tr><th>ID</th><th>用户名</th><th>路径</th><th>角色</th><th>状态</th></tr></thead>
@@ -4040,7 +4062,7 @@ tbody tr:hover{background:#f8fafd}
 <div id="tab-audit" class="tab-content">
 <div class="card">
 <h2>登录日志</h2>
-<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">记录客户端登录事件（用户、时间、来源），支持按用户查询与清空，用于审计账号使用情况。</p>
+<p class="desc">记录客户端登录事件（用户、时间、来源），支持按用户查询与清空，用于审计账号使用情况。</p>
 <div class="row" style="gap:8px;align-items:center">
   <label style="min-width:auto">用户</label><input id="audit-user" placeholder="留空查全部" style="max-width:150px">
   <button class="btn-primary" onclick="loadAuditLogs()">查询</button>
@@ -4064,7 +4086,7 @@ tbody tr:hover{background:#f8fafd}
 <div id="tab-notify" class="tab-content">
 <div class="card">
 <h2>推送通知</h2>
-<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">向指定用户或全体在线客户端推送公告，自定义标题、内容与显示时长，客户端以托盘弹窗展示。</p>
+<p class="desc">向指定用户或全体在线客户端推送公告，自定义标题、内容与显示时长，客户端以托盘弹窗展示。</p>
 <div class="row">
   <label>目标用户</label><input id="notify-user" placeholder="留空则全员推送">
   <label>标题</label><input id="notify-title" placeholder="通知标题">
@@ -4080,7 +4102,7 @@ tbody tr:hover{background:#f8fafd}
 </div>
 <div class="card">
 <h2>通知历史</h2>
-<p style="color:#666;font-size:14px;margin:4px 0 12px;line-height:1.6">回溯已推送通知的内容、目标用户与发送时间。</p>
+<p class="desc">回溯已推送通知的内容、目标用户与发送时间。</p>
 <div class="row" style="gap:8px;align-items:center">
   <label style="min-width:auto">标题</label><input id="notify-search" placeholder="搜索标题" style="max-width:200px">
   <button class="btn-primary" onclick="searchNotifyHistory()">查询</button>
@@ -4113,7 +4135,7 @@ tbody tr:hover{background:#f8fafd}
   <!-- 用户配额管理 -->
   <div style="flex:0 0 auto;min-width:420px">
     <h2 style="margin:0 0 10px 0;font-size:18px">用户配额管理</h2>
-    <p style="color:#666;font-size:14px;margin:4px 0 10px;line-height:1.6">按用户设置网盘容量上限（MB，0=不限）并查询当前已用容量。</p>
+    <p class="desc">按用户设置网盘容量上限（MB，0=不限）并查询当前已用容量。</p>
     <div class="row" style="flex-wrap:nowrap;gap:10px 12px;align-items:center">
       <label style="min-width:auto">用户名</label><input id="quota-user" placeholder="用户名" style="max-width:120px">
       <label style="min-width:auto">配额(MB)</label><input id="quota-mb" type="number" placeholder="0=不限" style="max-width:100px">
@@ -4125,7 +4147,7 @@ tbody tr:hover{background:#f8fafd}
   <!-- 回收站管理 -->
   <div style="flex:1 1 0;min-width:0">
     <h2 style="margin:0 0 10px 0;font-size:18px">回收站管理</h2>
-    <p style="color:#666;font-size:14px;margin:4px 0 10px;line-height:1.6">按用户（留空=全部）浏览已删除项，可还原或彻底删除；每次还原/彻底删除均写入删除台账，点“删除日志”可查；支持定时自动清理与一键清空。</p>
+    <p class="desc">按用户（留空=全部）浏览已删除项，可还原或彻底删除；每次还原/彻底删除均写入删除台账，点“删除日志”可查；支持定时自动清理与一键清空。</p>
     <div class="row" style="flex-wrap:nowrap;gap:8px 12px;align-items:center">
       <label style="min-width:auto">用户名</label><input id="recycle-user" placeholder="留空=全部" style="flex:1;max-width:180px;min-width:90px">
       <label style="min-width:auto">自动清理(天)</label><input id="recycle-auto-days" type="number" placeholder="0=不清理" style="max-width:80px">
@@ -5661,9 +5683,9 @@ async function showRecycleDeleteLogs(username) {
   const r = await api('/api/admin/alist-recycle-delete-logs/' + encodeURIComponent(username));
   const d = await r.json();
   if (!d.logs || !d.logs.length) { showRecycleMsg(scope + ' 无删除日志', true); return; }
-  let html = '<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 16px"><h3 style="margin:0">回收站删除日志 - '+esc(scope)+'</h3><button onclick="clearRecycleDeleteLogs(\''+esc(username)+'\')" style="background:#e74c3c;color:#fff;border:none;padding:6px 16px;border-radius:6px;cursor:pointer;font-size:13px">清空日志</button></div><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="background:#f5f5f5"><th style="padding:8px">操作</th><th style="padding:8px;text-align:left">文件名</th><th style="padding:8px;text-align:left">原路径</th><th style="padding:8px">大小</th><th style="padding:8px">删除者</th><th style="padding:8px">备注</th><th style="padding:8px">删除时间</th><th style="padding:8px">永久删除时间</th><th style="padding:8px">还原时间</th></tr></thead><tbody>';
+  let html = '<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 16px;padding-right:52px"><h3 style="margin:0">回收站删除日志 - '+esc(scope)+'</h3><button onclick="clearRecycleDeleteLogs(\''+esc(username)+'\')" style="background:#e74c3c;color:#fff;border:none;padding:6px 16px;border-radius:6px;cursor:pointer;font-size:13px">清空日志</button></div><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="background:#f5f5f5"><th style="padding:8px;white-space:nowrap">操作</th><th style="padding:8px;text-align:left;white-space:nowrap">文件名</th><th style="padding:8px;text-align:left;white-space:nowrap">原路径</th><th style="padding:8px;white-space:nowrap">大小</th><th style="padding:8px;white-space:nowrap">删除者</th><th style="padding:8px;white-space:nowrap">备注</th><th style="padding:8px;white-space:nowrap">删除时间</th><th style="padding:8px;white-space:nowrap">永久删除时间</th><th style="padding:8px;white-space:nowrap">还原时间</th></tr></thead><tbody>';
   d.logs.forEach(l => {
-    html += '<tr style="border-bottom:1px solid #eee"><td style="padding:6px 8px;text-align:center"><span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;background:'+((l.action==='还原')?'#e8f8f5':((l.action==='删除')?'#fff3cd':'#fdecea'))+';color:'+((l.action==='还原')?'#16a085':((l.action==='删除')?'#8a6d3b':'#c0392b'))+'">'+esc(l.action||'永久删除')+'</span></td><td style="padding:6px 8px">'+esc(l.file_name)+'</td><td style="padding:6px 8px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(l.original_path||'-')+'</td><td style="padding:6px 8px;text-align:center">'+(l.file_size>1048576?(l.file_size/1048576).toFixed(1)+'MB':l.file_size>1024?(l.file_size/1024).toFixed(1)+'KB':l.file_size+'B')+'</td><td style="padding:6px 8px;text-align:center">'+esc(l.deleted_by||'-')+'</td><td style="padding:6px 8px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(l.remark||'-')+'</td><td style="padding:6px 8px;white-space:nowrap">'+formatLoginTime(l.deleted_at)+'</td><td style="padding:6px 8px;white-space:nowrap">'+(l.permanent_deleted_at?formatLoginTime(l.permanent_deleted_at):'-')+'</td><td style="padding:6px 8px;white-space:nowrap">'+(l.restored_at?formatLoginTime(l.restored_at):'-')+'</td></tr>';
+    html += '<tr style="border-bottom:1px solid #eee"><td style="padding:6px 8px;text-align:center"><span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;background:'+((l.action==='还原')?'#e8f8f5':((l.action==='删除')?'#fff3cd':'#fdecea'))+';color:'+((l.action==='还原')?'#16a085':((l.action==='删除')?'#8a6d3b':'#c0392b'))+'">'+esc(l.action||'永久删除')+'</span></td><td style="padding:6px 8px;white-space:nowrap">'+esc(l.file_name)+'</td><td style="padding:6px 8px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(l.original_path||'-')+'</td><td style="padding:6px 8px;text-align:center">'+(l.file_size>1048576?(l.file_size/1048576).toFixed(1)+'MB':l.file_size>1024?(l.file_size/1024).toFixed(1)+'KB':l.file_size+'B')+'</td><td style="padding:6px 8px;text-align:center">'+esc(l.deleted_by||'-')+'</td><td style="padding:6px 8px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(l.remark||'-')+'</td><td style="padding:6px 8px;white-space:nowrap">'+formatLoginTime(l.deleted_at)+'</td><td style="padding:6px 8px;white-space:nowrap">'+(l.permanent_deleted_at?formatLoginTime(l.permanent_deleted_at):'-')+'</td><td style="padding:6px 8px;white-space:nowrap">'+(l.restored_at?formatLoginTime(l.restored_at):'-')+'</td></tr>';
   });
   html += '</tbody></table>';
   const modal = document.createElement('div');

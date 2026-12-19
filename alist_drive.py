@@ -4786,6 +4786,69 @@ def setup_drive_ui(drive, label):
     _configure_security_zones()
 
 
+def _save_shortcut_native(lnk_path, target):
+    """原生 COM（IShellLinkW + IPersistFile）创建 .lnk。
+
+    不依赖 pywin32（PyInstaller 未打包 pythoncom 时该主路径必失败），
+    也不经过 cscript/wscript 脚本宿主（安全软件常拦截未知进程拉脚本），
+    全程 ctypes 直调 COM vtable，行为可审计。
+    """
+    import ctypes
+    from ctypes import wintypes
+    ole32 = ctypes.windll.ole32
+
+    class _GUID(ctypes.Structure):
+        _fields_ = [("Data1", wintypes.DWORD), ("Data2", wintypes.WORD),
+                    ("Data3", wintypes.WORD), ("Data4", ctypes.c_ubyte * 8)]
+
+    def _guid(s):
+        g = _GUID()
+        ole32.CLSIDFromString(ctypes.c_wchar_p(s), ctypes.byref(g))
+        return g
+
+    clsid = _guid("{00021401-0000-0000-C000-000000000046}")
+    iid_link = _guid("{000214F9-0000-0000-C000-000000000046}")
+    iid_pf = _guid("{0000010B-0000-0000-C000-000000000046}")
+    hr = ole32.CoInitializeEx(None, 0x2)
+    com_init = hr in (0, 1)
+    link = ctypes.c_void_p()
+    pf = ctypes.c_void_p()
+    try:
+        hr = ole32.CoCreateInstance(ctypes.byref(clsid), None, 0x1,
+                                    ctypes.byref(iid_link), ctypes.byref(link))
+        if hr != 0 or not link:
+            raise OSError(f"CoCreateInstance hr={hr}")
+        vt = ctypes.cast(link, ctypes.POINTER(ctypes.c_void_p))[0]
+        vtbl = ctypes.cast(vt, ctypes.POINTER(ctypes.c_void_p))
+        release = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(vtbl[2])
+        try:
+            set_path = ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p,
+                                          ctypes.c_wchar_p)(vtbl[20])
+            hr = set_path(link, target)
+            if hr != 0:
+                raise OSError(f"SetPath hr={hr}")
+            qi = ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, ctypes.c_void_p,
+                                    ctypes.POINTER(ctypes.c_void_p))(vtbl[0])
+            hr = qi(link, ctypes.byref(iid_pf), ctypes.byref(pf))
+            if hr != 0 or not pf:
+                raise OSError(f"QueryInterface hr={hr}")
+            pfvt = ctypes.cast(pf, ctypes.POINTER(ctypes.c_void_p))[0]
+            pfvtbl = ctypes.cast(pfvt, ctypes.POINTER(ctypes.c_void_p))
+            try:
+                save = ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p,
+                                          ctypes.c_wchar_p, wintypes.BOOL)(pfvtbl[6])
+                hr = save(pf, lnk_path, True)
+                if hr != 0:
+                    raise OSError(f"IPersistFile.Save hr={hr}")
+            finally:
+                ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(pfvtbl[2])(pf)
+        finally:
+            release(link)
+    finally:
+        if com_init:
+            ole32.CoUninitialize()
+
+
 def setup_sendto(drive, label):
     safe_label = sanitize_label(label)
     drive = sanitize_drive_letter(drive)
@@ -4793,32 +4856,52 @@ def setup_sendto(drive, label):
         os.environ.get("APPDATA", ""),
         "Microsoft", "Windows", "SendTo",
         f"{safe_label} ({drive.rstrip(':')}).lnk")
-    if not os.path.exists(sendto):
+    if os.path.exists(sendto):
+        return
+    errs = []
+    try:
+        _save_shortcut_native(sendto, drive)
+        if os.path.exists(sendto):
+            logging.info("[SendTo] 已创建快捷方式(原生COM): %s", os.path.basename(sendto))
+            return
+        errs.append("native:未落盘")
+    except Exception as e:
+        errs.append(f"native:{e}")
+    try:
+        import pythoncom
+        from win32com.shell import shell, shellcon
+        shortcut = pythoncom.CoCreateInstance(
+            shell.CLSID_ShellLink, None,
+            pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)
+        shortcut.SetPath(drive)
+        persist = shortcut.QueryInterface(pythoncom.IID_IPersistFile)
+        persist.Save(sendto, 0)
+        if os.path.exists(sendto):
+            logging.info("[SendTo] 已创建快捷方式(win32com): %s", os.path.basename(sendto))
+            return
+        errs.append("win32com:未落盘")
+    except Exception as e:
+        errs.append(f"win32com:{e}")
+    try:
+        vbs_path = os.path.join(DATA_DIR, "_shortcut.vbs")
+        with open(vbs_path, "w", encoding="gbk") as f:
+            f.write(f'Set ws=CreateObject("WScript.Shell")\n'
+                    f'Set sc=ws.CreateShortcut("{sendto}")\n'
+                    f'sc.TargetPath="{drive}"\nsc.Save\n')
+        subprocess.Popen(["cscript.exe", "//Nologo", vbs_path],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000)).communicate(timeout=10)
         try:
-            import pythoncom
-            from win32com.shell import shell, shellcon
-            shortcut = pythoncom.CoCreateInstance(
-                shell.CLSID_ShellLink, None,
-                pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)
-            shortcut.SetPath(drive)
-            persist = shortcut.QueryInterface(pythoncom.IID_IPersistFile)
-            persist.Save(sendto, 0)
+            os.remove(vbs_path)
         except Exception:
-            try:
-                vbs_path = os.path.join(DATA_DIR, "_shortcut.vbs")
-                with open(vbs_path, "w", encoding="gbk") as f:
-                    f.write(f'Set ws=CreateObject("WScript.Shell")\n'
-                            f'Set sc=ws.CreateShortcut("{sendto}")\n'
-                            f'sc.TargetPath="{drive}"\nsc.Save\n')
-                subprocess.Popen(["cscript.exe", "//Nologo", vbs_path],
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000)).communicate(timeout=10)
-                try:
-                    os.remove(vbs_path)
-                except Exception:
-                    pass
-            except Exception:
-                pass
+            pass
+        if os.path.exists(sendto):
+            logging.info("[SendTo] 已创建快捷方式(vbs): %s", os.path.basename(sendto))
+            return
+        errs.append("vbs:未落盘")
+    except Exception as e:
+        errs.append(f"vbs:{e}")
+    logging.warning("[SendTo] 创建快捷方式失败 %s: %s", sendto, "; ".join(errs))
 
 
 def _sendto_dir():
@@ -5972,6 +6055,12 @@ class MountMonitor:
                 ok, msg = mount_webdav(self.webdav_url, self.username, self.password, dl, self.label,
                                        proxy_cfg=proxy_cfg)
                 print(f"[Monitor] 重新挂载 {dl}: {'成功' if ok else '失败 - ' + msg}")
+                if ok:
+                    try:
+                        setup_drive_ui(dl, self.label)
+                        setup_sendto(dl, self.label)
+                    except Exception:
+                        pass
                 continue
             wp = d.get("webdav_path", "")
             if wp:
@@ -5992,6 +6081,12 @@ class MountMonitor:
             ok, msg = mount_webdav(mount_url, self.username, self.password, dl, lb,
                                    config_name=config_name, proxy_cfg=proxy_cfg)
             print(f"[Monitor] 重新挂载 {dl}: {'成功' if ok else '失败 - ' + msg}")
+            if ok:
+                try:
+                    setup_drive_ui(dl, lb)
+                    setup_sendto(dl, lb)
+                except Exception:
+                    pass
 
     def _wait_net(self, max_s=60):
         for _ in range(max_s // 5):
