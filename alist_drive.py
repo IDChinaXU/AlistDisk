@@ -5716,14 +5716,14 @@ class NativeTrayIcon:
         items = [
             ("", self.tooltip, None, False, False),
             None,
-            ("\U0001f4c2", "在资源管理器中打开磁盘", IDM_OPEN, False, False),
+            ("\U0001f4c2", "打开磁盘", IDM_OPEN, False, False),
             None,
             ("\u2705" if is_autostart_enabled() else "\u25cb",
              "开机自动挂载", IDM_AUTOSTART, True, is_autostart_enabled()),
             None,
-            ("\U0001f504", "切换账号（重新登录）", IDM_LOGOUT, False, False),
-            ("\U0001f4e4", "卸载磁盘（文件保留在服务器）", IDM_UNMOUNT, False, False),
-            ("\u274e", "退出程序（自动卸载磁盘）", IDM_EXIT, False, False),
+            ("\U0001f504", "切换账号", IDM_LOGOUT, False, False),
+            ("\U0001f4e4", "卸载磁盘", IDM_UNMOUNT, False, False),
+            ("\u274e", "退出程序", IDM_EXIT, False, False),
         ]
 
         C_MENU_TEXT = "#1E293B"
@@ -6768,7 +6768,7 @@ def _ask_unmount_password(root, drive, username, password):
     try:
         dlg = tk.Toplevel(root)
         dlg.title("卸载确认")
-        dlg.geometry("380x260")
+        dlg.geometry("380x284")
         dlg.resizable(False, False)
         dlg.configure(bg=C_CARD)
         dlg.attributes("-topmost", True)
@@ -6776,14 +6776,17 @@ def _ask_unmount_password(root, drive, username, password):
 
         dlg.update_idletasks()
         x = (dlg.winfo_screenwidth() - 380) // 2
-        y = (dlg.winfo_screenheight() - 260) // 2
+        y = (dlg.winfo_screenheight() - 284) // 2
         dlg.geometry(f"+{x}+{y}")
 
         tk.Label(dlg, text="\u26a0\ufe0f  卸载确认", bg=C_CARD, fg=C_PRIMARY,
                  font=("Segoe UI", 16, "bold")).pack(pady=(20, 6))
         tk.Label(dlg, text=f"\U0001f511  请输入密码以确认卸载 {drive}",
                  bg=C_CARD, fg=C_TEXT,
-                 font=("Microsoft YaHei UI", 10)).pack(pady=(0, 12))
+                 font=("Microsoft YaHei UI", 10)).pack(pady=(0, 4))
+        tk.Label(dlg, text="仅断开本机盘符，服务器上的文件不受影响",
+                 bg=C_CARD, fg=C_HINT,
+                 font=("Microsoft YaHei UI", 9)).pack(pady=(0, 10))
 
         pwd_var = tk.StringVar()
         entry = tk.Entry(dlg, textvariable=pwd_var, show="\u25cf",
@@ -7211,9 +7214,9 @@ def main():
         _app_state["token"] = token
         if drives and len(drives) >= 1:
             drive_labels = ", ".join(f"{d.get('label','')} ({_actual_drive(d.get('drive_letter',''))})" for d in drives)
-            tooltip = f"{drive_labels} - {username}"
+            tooltip = drive_labels
         else:
-            tooltip = f"{label} ({drive}) - {username}"
+            tooltip = f"{label} ({drive})"
 
         # === 回调定义 ===
 
