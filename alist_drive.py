@@ -995,7 +995,8 @@ def _rclone_health_check_loop():
                 if proc.poll() is None and _is_drive_ready(dl):
                     _lb = "远程磁盘"
                     for _d in (_app_state.get("drives") or []):
-                        if sanitize_drive_letter(_d.get("drive_letter", "")) == sanitize_drive_letter(dl):
+                        _exp = _d.get("drive_letter", "")
+                        if sanitize_drive_letter(_exp) == sanitize_drive_letter(dl) or sanitize_drive_letter(_actual_drive(_exp)) == sanitize_drive_letter(dl):
                             _cfg_lb = _d.get("label", "")
                             _wp = (_d.get("webdav_path", "") or "").rstrip("/")
                             _lb = sanitize_label(_cfg_lb) if _cfg_lb else sanitize_label(_wp.split("/")[-1] or "远程磁盘")
@@ -7230,6 +7231,7 @@ def main():
         _app_state["server"] = server
         _app_state["username"] = username
         _app_state["token"] = token
+        _app_state["drives"] = drives or [{"drive_letter": drive, "label": label, "webdav_path": webdav_url}]
         if drives and len(drives) >= 1:
             drive_labels = ", ".join(f"{d.get('label','')} ({_actual_drive(d.get('drive_letter',''))})" for d in drives)
             tooltip = drive_labels
