@@ -989,6 +989,22 @@ def _rclone_health_check_loop():
                         _kill_own_rclone(dl)
             except Exception:
                 pass
+            # SendTo 自愈巡检：快捷方式被外部删除（安全软件/误操作/旧版 atexit
+            # 误清理等）时，只要盘仍挂载就按当前标签补建（2026-12-21）。
+            try:
+                if proc.poll() is None and _is_drive_ready(dl):
+                    _lb = "远程磁盘"
+                    for _d in (_app_state.get("drives") or []):
+                        if sanitize_drive_letter(_d.get("drive_letter", "")) == sanitize_drive_letter(dl):
+                            _cfg_lb = _d.get("label", "")
+                            _wp = (_d.get("webdav_path", "") or "").rstrip("/")
+                            _lb = sanitize_label(_cfg_lb) if _cfg_lb else sanitize_label(_wp.split("/")[-1] or "远程磁盘")
+                            break
+                    _st = os.path.join(_sendto_dir(), f"{_lb} ({dl.rstrip(':').upper()}).lnk")
+                    if not os.path.exists(_st):
+                        setup_sendto(dl, _lb)
+            except Exception:
+                pass
 
 
 def start_rclone_health_check():
@@ -4938,14 +4954,18 @@ def cleanup_sendto_for_letter(letter):
 
 
 def cleanup_all_sendto():
-    """卸载时彻底清理所有本客户端创建的"发送到"快捷方式（任意盘符）。"""
+    """卸载时彻底清理所有本客户端创建的"发送到"快捷方式（任意盘符）。
+    安全护栏：盘符仍处于挂载状态（根目录可访问）时跳过，绝不误删活盘快捷方式。"""
     try:
         sdir = _sendto_dir()
         if not os.path.isdir(sdir):
             return
         for name in os.listdir(sdir):
             # 仅匹配形如 `任意标签 (X).lnk` 的命名（本客户端约定，sanitize_label 已去掉括号）
-            if re.search(r" \([A-Za-z]\)\.lnk$", name):
+            m = re.search(r" \(([A-Za-z])\)\.lnk$", name)
+            if m:
+                if os.path.isdir(m.group(1).upper() + ":\\"):
+                    continue
                 try:
                     os.remove(os.path.join(sdir, name))
                 except Exception:
@@ -5022,14 +5042,12 @@ def cleanup_stale_sendto(active_letters):
         pass
 
 
-# 兜底：进程正常退出（含关闭登录窗、异常后 sys.exit、热更新重启前退出）时
-# 清理本客户端创建的全部“发送到”快捷方式，避免残留；强杀场景由下次挂载时
-# cleanup_stale_sendto 按实际盘符集合清理。
-try:
-    import atexit as _atexit
-    _atexit.register(cleanup_all_sendto)
-except Exception:
-    pass
+# 注意：不要注册 atexit 全局清理 SendTo（2026-12-21 移除）。
+# 旧实现 _atexit.register(cleanup_all_sendto) 会在"任何"导入本模块的进程退出时
+# 静默删除全部挂载盘快捷方式——包括启动器父进程派生子进程后退出、双品牌实例
+# 互踢、甚至仅 import 本模块的辅助脚本退出，导致仍在挂载的盘"发送到"反复消失。
+# 清理职责归位：显式卸载/登出走 thorough_unmount 按盘符清理；挂载成功后
+# cleanup_stale_sendto 按实际盘符集合清残留；运行期由自愈巡检补建缺失快捷方式。
 
 
 _TASK_NAME = "AlistDiskAutoStart"
