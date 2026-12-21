@@ -3910,7 +3910,68 @@ tbody tr:hover{background:#F8FAFC}
 .pagination button{padding:6px 16px;font-size:13px;border-radius:6px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--txt)}
 .pagination button:disabled{opacity:0.4;cursor:not-allowed}
 .pagination span{font-size:13px;color:var(--sub)}
-@media (max-width:900px){.tabs{position:static}.header-bar{position:static;flex-wrap:wrap}.row label{min-width:100%}}
+/* ===== 控制台风格统一覆盖层（参考火山引擎控制台布局） ===== */
+html,body{overflow-x:hidden}
+body{background:#F2F3F5;color:#1D2129}
+.wrap{max-width:none;width:100%;margin:0;padding:0}
+.header-bar,.tabs,.sub{display:none}
+.topbar{position:fixed;top:0;left:0;right:0;height:56px;background:#fff;border-bottom:1px solid #E5E6EB;display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:60}
+.topbar .brand h1{font-size:16px;font-weight:700;margin:0;color:#1D2129}
+.topbar .brand{display:flex;align-items:center;gap:10px}
+.topbar .logo{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,#2563EB,#60A5FA);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:800}
+.ver{font-size:12px;color:#2563EB;background:#EFF4FF;border:1px solid #BFDBFE;padding:1px 9px;border-radius:999px;font-weight:600}
+.header-actions{display:flex;gap:8px}
+.side{position:fixed;top:56px;left:0;bottom:0;width:216px;background:#fff;border-right:1px solid #E5E6EB;padding:10px 8px;overflow-y:auto;z-index:50}
+.side-group{font-size:12px;color:#86909C;margin:14px 12px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:6px;color:#4E5969;font-size:14px;cursor:pointer;margin-bottom:2px;user-select:none}
+.nav-item:hover{background:#F7F8FA}
+.nav-item.active{background:#F2F3F5;color:#1D2129;font-weight:600}
+.nav-item .ico{width:16px;height:16px;flex:none;stroke:#86909C;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-item.active .ico{stroke:#2563EB}
+.main{margin-left:216px;padding:72px 24px 28px}
+.card{background:#fff;border:1px solid #E5E6EB;border-radius:8px;padding:18px 20px;margin-bottom:16px;box-shadow:none}
+.card h2{font-size:15px;font-weight:600;margin:0 0 4px;color:#1D2129}
+.card h2::before{display:none}
+.desc{font-size:12.5px;color:#86909C;margin:0 0 14px;line-height:1.7}
+.table-scroll{overflow:visible;border:1px solid #E5E6EB;border-radius:6px}
+.table-scroll table,#tab-users .table-scroll table{min-width:0;width:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#F7F8FA;color:#4E5969;font-weight:600;font-size:12.5px;padding:9px 10px;text-align:left;border-bottom:1px solid #E5E6EB;white-space:nowrap;letter-spacing:0}
+td{padding:9px 10px;border-bottom:1px solid #F2F3F5;vertical-align:middle;word-break:break-all}
+th:nth-child(5),td:nth-child(5){white-space:normal}
+#tab-users th,#tab-users td{padding:8px 8px}
+#tab-users td:nth-child(9){white-space:normal}
+.btn{padding:5px 10px;font-size:12.5px;border-radius:5px;margin:2px 3px 2px 0}
+#tab-users .btn{padding:4px 8px;font-size:12px;margin:2px 2px 2px 0}
+.btn-primary{background:#2563EB}
+.row label{min-width:70px;font-size:13px;color:#4E5969}
+.row input,.row select{border:1px solid #E5E6EB;border-radius:6px;padding:7px 10px;font-size:13px}
+.search-box input{border:1px solid #E5E6EB;border-radius:6px}
+.pagination button{border-radius:5px;border:1px solid #E5E6EB}
+.modal-ov{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(29,33,41,.45);z-index:1000;display:flex;justify-content:center;align-items:center}
+.modal-box{background:#fff;border-radius:10px;padding:22px 26px;position:relative;box-shadow:0 8px 30px rgba(0,0,0,.12);max-height:85vh;overflow-y:auto;width:90%;box-sizing:border-box}
+.modal-x{position:absolute;top:12px;right:14px;width:32px;height:32px;border:none;background:#F2F3F5;border-radius:6px;font-size:18px;color:#4E5969;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.modal-x:hover{background:#E5E6EB;color:#1D2129}
+.modal-box h3{font-size:16px;font-weight:600;margin:0 0 16px;color:#1D2129}
+#filelog-content table,#recycle-delete-log-box table,#hw-content table,#cmd-content table{width:100%;border-collapse:collapse;font-size:13px}
+#filelog-content th,#recycle-delete-log-box th,#hw-content th,#cmd-content th{background:#F7F8FA !important;color:#4E5969 !important;font-weight:600;font-size:12.5px;padding:8px 10px !important;text-align:left;border-bottom:1px solid #E5E6EB;white-space:nowrap}
+#filelog-content td,#recycle-delete-log-box td,#hw-content td,#cmd-content td{padding:8px 10px !important;border-bottom:1px solid #F2F3F5;word-break:break-all;max-width:none !important}
+#filelog-content thead tr,#recycle-delete-log-box thead tr{background:#F7F8FA !important}
+#cp-modal input{border:1px solid #E5E6EB !important;border-radius:6px !important;padding:8px 12px !important;font-size:13px !important}
+#cp-modal label{font-size:13px !important;color:#4E5969 !important}
+#cp-modal button[onclick="doChangePassword()"]{background:#2563EB !important;border-radius:6px !important;font-size:14px !important;padding:10px !important}
+#hw-copy-btn{top:14px !important;right:56px !important;background:#EFF4FF !important;color:#2563EB !important;border:1px solid #BFDBFE !important;border-radius:5px !important;font-size:12px !important;padding:5px 12px !important}
+.login-overlay{background:#F2F3F5}
+.login-box{border-radius:10px;border:1px solid #E5E6EB;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+#tab-users td:last-child{white-space:normal !important;line-height:1.9 !important}
+#recycle-delete-log-box{max-width:1240px !important;width:94% !important}
+#recycle-delete-log-box table{font-size:12.5px !important}
+#recycle-delete-log-box th,#recycle-delete-log-box td{padding:6px 6px !important}
+#recycle-delete-log-box td,#recycle-delete-log-box td span{white-space:nowrap}
+#tab-users td:first-child{white-space:nowrap !important;min-width:64px}
+#tab-users .action-btn{padding:4px 9px !important;font-size:12px !important;margin:2px 2px !important}
+.main{overflow-x:hidden}
+@media (max-width:900px){.side{position:static;width:auto;display:flex;flex-wrap:wrap;gap:4px;border-right:none;border-bottom:1px solid #E5E6EB;padding:8px}.side-group{display:none}.main{margin-left:0;padding:16px}.topbar{position:static;flex-wrap:wrap;height:auto;padding:10px 16px}}
 </style>
 </head>
 <body>
@@ -3942,26 +4003,28 @@ tbody tr:hover{background:#F8FAFC}
 </div>
 
 <div class="wrap" id="main-wrap" style="display:none">
-<div class="header-bar">
+<div class="topbar">
   <div class="brand">
-    <h1 style="margin:0">AlistDisk远程磁盘 认证服务</h1><span class="ver">v1.17.0</span>
+    <span class="logo">A</span>
+    <h1>AlistDisk远程磁盘 认证服务</h1><span class="ver">v1.17.0</span>
   </div>
   <div class="header-actions">
     <button class="btn-outline btn-sm" onclick="showChangePassword()">修改密码</button>
     <button class="btn-logout btn-sm" onclick="doLogout()">退出登录</button>
   </div>
 </div>
-<p class="sub">账号与盘符管理 · 文件操作日志 · 回收站台账 · 登录审计 · 通知推送 · 批量导入与配额</p>
-
-<div id="msg" class="msg"></div>
-
-<div class="tabs">
-  <div class="tab active" onclick="switchTab('users',this)">用户管理</div>
-  <div class="tab" onclick="switchTab('alist',this)">AList 同步</div>
-  <div class="tab" onclick="switchTab('audit',this)">登录日志</div>
-  <div class="tab" onclick="switchTab('notify',this)">通知推送</div>
-  <div class="tab" onclick="switchTab('tools',this)">工具</div>
+<div class="side">
+  <div class="side-group">账号与同步</div>
+  <div class="nav-item active" onclick="switchTab('users',this)"><svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>用户管理</div>
+  <div class="nav-item" onclick="switchTab('alist',this)"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 3v6h-6"/></svg>AList 同步</div>
+  <div class="side-group">审计与运营</div>
+  <div class="nav-item" onclick="switchTab('audit',this)"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>登录日志</div>
+  <div class="nav-item" onclick="switchTab('notify',this)"><svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>通知推送</div>
+  <div class="side-group">运维</div>
+  <div class="nav-item" onclick="switchTab('tools',this)"><svg class="ico" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>工具</div>
 </div>
+<div class="main">
+<div id="msg" class="msg"></div>
 
 <!-- ============ 用户管理 ============ -->
 <div id="tab-users" class="tab-content active">
@@ -4056,7 +4119,6 @@ tbody tr:hover{background:#F8FAFC}
 <div id="alist-preview-pages" style="text-align:center;margin-top:8px"></div>
 </div>
 </div>
-</div>
 
 <!-- ============ 登录日志 ============ -->
 <div id="tab-audit" class="tab-content">
@@ -4131,9 +4193,9 @@ tbody tr:hover{background:#F8FAFC}
 </div>
 <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
 <div class="card" style="flex:1 1 100%;margin-bottom:0">
-<div style="display:flex;align-items:flex-start;gap:20px;flex-wrap:nowrap;border-bottom:1px solid #eee;padding-bottom:14px;margin-bottom:16px">
+<div style="display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap;border-bottom:1px solid #eee;padding-bottom:14px;margin-bottom:16px">
   <!-- 用户配额管理 -->
-  <div style="flex:0 0 auto;min-width:420px">
+  <div style="flex:0 1 auto;min-width:320px">
     <h2 style="margin:0 0 10px 0;font-size:18px">用户配额管理</h2>
     <p class="desc">按用户设置网盘容量上限（MB，0=不限）并查询当前已用容量。</p>
     <div class="row" style="flex-wrap:nowrap;gap:10px 12px;align-items:center">
@@ -4148,7 +4210,7 @@ tbody tr:hover{background:#F8FAFC}
   <div style="flex:1 1 0;min-width:0">
     <h2 style="margin:0 0 10px 0;font-size:18px">回收站管理</h2>
     <p class="desc">按用户（留空=全部）浏览已删除项，可还原或彻底删除；每次还原/彻底删除均写入删除台账，点“删除日志”可查；支持定时自动清理与一键清空。</p>
-    <div class="row" style="flex-wrap:nowrap;gap:8px 12px;align-items:center">
+    <div class="row" style="flex-wrap:wrap;gap:8px 12px;align-items:center">
       <label style="min-width:auto">用户名</label><input id="recycle-user" placeholder="留空=全部" style="flex:1;max-width:180px;min-width:90px">
       <label style="min-width:auto">自动清理(天)</label><input id="recycle-auto-days" type="number" placeholder="0=不清理" style="max-width:80px">
       <button class="btn-outline" onclick="setRecycleAutoCleanup()">设置</button>
@@ -4180,36 +4242,37 @@ tbody tr:hover{background:#F8FAFC}
 </div>
 </div>
 </div>
+</div>
 
 <!-- 硬件信息弹窗 -->
-<div id="hw-modal" onclick="if(event.target===this)closeHardware()" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:1000;justify-content:center;align-items:center">
-<div style="background:#fff;border-radius:14px;padding:32px;max-width:640px;width:90%;max-height:85vh;overflow-y:auto;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.2)">
-<button onclick="closeHardware()" style="position:absolute;top:14px;right:18px;background:#f0f0f0;border:none;font-size:22px;cursor:pointer;color:#666;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .2s" onmouseover="this.style.background='#e74c3c';this.style.color='#fff'" onmouseout="this.style.background='#f0f0f0';this.style.color='#666'">&times;</button>
+<div id="hw-modal" onclick="if(event.target===this)closeHardware()" class="modal-ov" style="display:none">
+<div class="modal-box" style="max-width:640px;width:90%;max-height:85vh;overflow-y:auto;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.2)">
+<button onclick="closeHardware()" class="modal-x">&times;</button>
 <button id="hw-copy-btn" onclick="copyHardwareInfo()" style="position:absolute;top:20px;right:64px;background:#e8f0fe;color:#1a73e8;border:1px solid #1a73e8;border-radius:6px;padding:5px 14px;font-size:13px;cursor:pointer;display:none">复制到剪贴板</button>
 <div id="hw-content"></div>
 </div>
 </div>
 
 <!-- 执行日志弹窗 -->
-<div id="cmd-modal" onclick="if(event.target===this)closeCommands()" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:1000;justify-content:center;align-items:center">
-<div style="background:#fff;border-radius:14px;padding:32px;max-width:800px;width:90%;max-height:85vh;overflow-y:auto;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.2)">
-<button onclick="closeCommands()" style="position:absolute;top:14px;right:18px;background:#f0f0f0;border:none;font-size:22px;cursor:pointer;color:#666;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .2s" onmouseover="this.style.background='#e74c3c';this.style.color='#fff'" onmouseout="this.style.background='#f0f0f0';this.style.color='#666'">&times;</button>
+<div id="cmd-modal" onclick="if(event.target===this)closeCommands()" class="modal-ov" style="display:none">
+<div class="modal-box" style="max-width:800px;width:90%;max-height:85vh;overflow-y:auto;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.2)">
+<button onclick="closeCommands()" class="modal-x">&times;</button>
 <div id="cmd-content"></div>
 </div>
 </div>
 
 <!-- 文件日志弹窗 -->
-<div id="filelog-modal" onclick="if(event.target===this)closeFileLogs()" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:1000;justify-content:center;align-items:center">
-<div style="background:#fff;border-radius:14px;padding:32px;max-width:900px;width:90%;max-height:85vh;overflow-y:auto;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.2)">
-<button onclick="closeFileLogs()" style="position:absolute;top:14px;right:18px;background:#f0f0f0;border:none;font-size:22px;cursor:pointer;color:#666;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .2s" onmouseover="this.style.background='#e74c3c';this.style.color='#fff'" onmouseout="this.style.background='#f0f0f0';this.style.color='#666'">&times;</button>
+<div id="filelog-modal" onclick="if(event.target===this)closeFileLogs()" class="modal-ov" style="display:none">
+<div class="modal-box" style="max-width:900px;width:90%;max-height:85vh;overflow-y:auto;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.2)">
+<button onclick="closeFileLogs()" class="modal-x">&times;</button>
 <div id="filelog-content"></div>
 </div>
 </div>
 
 <!-- 修改密码弹窗 -->
-<div id="cp-modal" onclick="if(event.target===this)closeChangePassword()" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:1000;justify-content:center;align-items:center">
-<div style="background:#fff;border-radius:14px;padding:32px;max-width:460px;width:90%;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.2)">
-<button onclick="closeChangePassword()" style="position:absolute;top:14px;right:18px;background:#f0f0f0;border:none;font-size:22px;cursor:pointer;color:#666;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .2s" onmouseover="this.style.background='#e74c3c';this.style.color='#fff'" onmouseout="this.style.background='#f0f0f0';this.style.color='#666'">&times;</button>
+<div id="cp-modal" onclick="if(event.target===this)closeChangePassword()" class="modal-ov" style="display:none">
+<div class="modal-box" style="max-width:460px;width:90%;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.2)">
+<button onclick="closeChangePassword()" class="modal-x">&times;</button>
 <h3 style="margin:0 0 20px 0;font-size:20px">修改管理员密码</h3>
 <div id="cp-err" class="err" style="display:none"></div>
 <label style="display:block;margin-bottom:6px;font-size:15px;color:#555">当前密码</label>
@@ -4224,9 +4287,9 @@ tbody tr:hover{background:#F8FAFC}
 </div>
 
 <!-- 编辑用户弹窗 -->
-<div id="edit-user-modal" onclick="if(event.target===this)closeEditUser()" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:1000;justify-content:center;align-items:center">
-<div style="background:#fff;border-radius:14px;padding:32px;max-width:500px;width:90%;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.2)">
-<button onclick="closeEditUser()" style="position:absolute;top:14px;right:18px;background:#f0f0f0;border:none;font-size:22px;cursor:pointer;color:#666;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .2s" onmouseover="this.style.background='#e74c3c';this.style.color='#fff'" onmouseout="this.style.background='#f0f0f0';this.style.color='#666'">&times;</button>
+<div id="edit-user-modal" onclick="if(event.target===this)closeEditUser()" class="modal-ov" style="display:none">
+<div class="modal-box" style="max-width:500px;width:90%;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.2)">
+<button onclick="closeEditUser()" class="modal-x">&times;</button>
 <h3 style="margin:0 0 20px 0;font-size:20px">编辑用户 - <span id="edit-user-title"></span></h3>
 <div id="edit-user-err" class="err" style="display:none"></div>
 <input type="hidden" id="edit-username">
@@ -4524,7 +4587,8 @@ function getRecycleUsername() {
   return $('recycle-user').value.trim() || 'all';
 }
 function switchTab(name, el) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(t => t.classList.remove('active'));
+  const _m = document.querySelector('.main'); if (_m) _m.scrollLeft = 0;
   document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
   $('tab-' + name).classList.add('active');
@@ -5599,8 +5663,9 @@ function showRecycleClearOverlay(show, msg) {
   if (!ov) {
     ov = document.createElement('div');
     ov.id = 'recycle-clear-overlay';
-    ov.style.cssText = 'display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:2000;justify-content:center;align-items:center';
-    ov.innerHTML = '<div style="background:#fff;border-radius:14px;padding:28px 32px;max-width:480px;width:90%;box-shadow:0 12px 40px rgba(0,0,0,.25);text-align:center">'
+    ov.className = 'modal-ov';
+    ov.style.cssText = 'display:none;z-index:2000';
+    ov.innerHTML = '<div class="modal-box" style="max-width:480px;text-align:center">'
       + '<div class="rc-spinner" style="width:42px;height:42px;margin:0 auto 16px;border:4px solid #eee;border-top-color:#e74c3c;border-radius:50%;animation:rcspin 1s linear infinite"></div>'
       + '<div id="rc-phase" style="font-size:15px;color:#333;margin-bottom:12px;word-break:break-all">正在处理...</div>'
       + '<div style="height:10px;background:#f0f0f0;border-radius:6px;overflow:hidden;margin-bottom:8px"><div id="rc-bar" style="height:100%;width:0%;background:#e74c3c;transition:width .2s"></div></div>'
@@ -5690,26 +5755,29 @@ async function showRecycleDeleteLogs(username) {
   html += '</tbody></table>';
   const modal = document.createElement('div');
   modal.id = 'recycle-delete-log-modal';
-  modal.style.cssText = 'display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:1000;justify-content:center;align-items:center';
+  modal.className = 'modal-ov';
+  modal.style.cssText = 'display:flex';
   modal.onclick = e => { if(e.target===modal) modal.remove(); };
   const box = document.createElement('div');
   box.id = 'recycle-delete-log-box';
-  box.style.cssText = 'background:#fff;border-radius:14px;padding:28px;max-width:900px;width:90%;max-height:80vh;overflow-y:auto;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.2)';
-  box.innerHTML = '<button onclick="document.getElementById(\'recycle-delete-log-modal\').remove()" style="position:absolute;top:14px;right:18px;background:#f0f0f0;border:none;font-size:22px;cursor:pointer;color:#666;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center">&times;</button>' + html;
+  box.className = 'modal-box';
+  box.style.cssText = 'max-width:900px';
+  box.innerHTML = '<button onclick="document.getElementById(\'recycle-delete-log-modal\').remove()" class="modal-x">&times;</button>' + html;
   modal.appendChild(box);
   document.body.appendChild(modal);
 }
 function setRecycleDeleteLogContent(html) {
   const box = document.getElementById('recycle-delete-log-box');
   if (!box) return;
-  box.innerHTML = '<button onclick="document.getElementById(\'recycle-delete-log-modal\').remove()" style="position:absolute;top:14px;right:18px;background:#f0f0f0;border:none;font-size:22px;cursor:pointer;color:#666;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center">&times;</button>' + html;
+  box.innerHTML = '<button onclick="document.getElementById(\'recycle-delete-log-modal\').remove()" class="modal-x">&times;</button>' + html;
 }
 function showRecycleConfirmDialog(opts) {
   const {title, message, okText, cancelText, onOk, danger} = opts;
   const modal = document.createElement('div');
   modal.id = 'recycle-confirm-dialog';
-  modal.style.cssText = 'display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:2000;justify-content:center;align-items:center';
-  modal.innerHTML = '<div style="background:#fff;border-radius:12px;padding:24px;max-width:420px;width:90%;box-shadow:0 16px 48px rgba(0,0,0,.25)">'
+  modal.className = 'modal-ov';
+  modal.style.cssText = 'display:flex;z-index:2000';
+  modal.innerHTML = '<div class="modal-box" style="max-width:420px">'
     + '<h4 style="margin:0 0 12px;color:' + (danger ? '#e74c3c' : '#1a73e8') + ';font-size:18px">' + esc(title) + '</h4>'
     + '<div style="color:#444;font-size:14px;line-height:1.6;margin-bottom:20px;white-space:pre-wrap">' + esc(message) + '</div>'
     + '<div style="display:flex;justify-content:flex-end;gap:10px">'
